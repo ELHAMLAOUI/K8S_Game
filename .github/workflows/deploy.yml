@@ -39,21 +39,42 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: npx playwright install --with-deps chromium
-      - run: npm run e2e -- --project=${{ matrix.projet }} --reporter=list,github
+      - run: npm run e2e -- --project=${{ matrix.projet }} --reporter=list,github --grep-invert "aspect :"
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
           name: test-results-${{ matrix.projet }}
           path: test-results
           if-no-files-found: ignore
-      # Un seul des deux jobs fournit le site ; la publication attend la réussite des deux.
+      # Un seul des deux jobs fournit le site ; la publication attend la réussite de tous.
       - uses: actions/upload-pages-artifact@v5
         if: matrix.projet == 'pc' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         with:
           path: dist
 
+  # Les images de référence correspondent au rendu des polices sous Windows.
+  visuel:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npx playwright install chromium
+      - run: npm run e2e -- visuel --reporter=list,github
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: test-results-visuel
+          path: test-results
+          if-no-files-found: ignore
+
   publier:
-    needs: [tests, parcours]
+    needs: [tests, parcours, visuel]
     # Publication active seulement si la variable Actions PAGES vaut « oui » (voir README).
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.PAGES == 'oui'
     runs-on: ubuntu-latest
