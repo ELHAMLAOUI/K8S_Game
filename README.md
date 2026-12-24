@@ -70,7 +70,7 @@ Ajouter ensuite le nouveau niveau au test qui en compte six (`tests/unit/levels.
 | `npm run e2e` | parcours complets, clavier, accessibilité, petits écrans, hors ligne, aspect visuel |
 | `npm run mutation` | vérifie que les tests détectent des erreurs introduites exprès |
 
-Pour les parcours : `npx playwright install` une fois. `ASTREINTE_ALL=1` ajoute Firefox et WebKit. Les images de référence ont été prises sous Linux ; sur un autre système, les refaire avec `npx playwright test visuel --update-snapshots`.
+Pour les parcours : `npx playwright install` une fois. `ASTREINTE_ALL=1` ajoute Firefox et WebKit. Les images de référence correspondent au rendu de Windows, et la CI les compare donc sous Windows. Sur un autre système, ces comparaisons échouent : les ignorer avec `npm run e2e -- --grep-invert "aspect :"`. Après un changement d'aspect voulu, refaire les images sous Windows avec `npx playwright test visuel --update-snapshots`.
 
 ## Écarts avec un vrai cluster
 
