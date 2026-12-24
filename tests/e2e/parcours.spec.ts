@@ -94,6 +94,6 @@ test('la question reste visible quand les réponses s’affichent', async ({ pag
   await playStep(page, LEVELS[0]!, 0)
   const last = page.locator('.opts button').last()
   await last.scrollIntoViewIfNeeded()
-  await page.mouse.wheel(0, 2000)
+  await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight))
   await expect(page.getByRole('heading', { name: 'Quel service est en panne ?' })).toBeInViewport({ ratio: 1 })
 })
