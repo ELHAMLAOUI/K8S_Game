@@ -16,7 +16,7 @@ button:hover{border-color:var(--act)}button:disabled{text-decoration:line-throug
 header{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px max(16px,2vw)}
 header h1{font-size:clamp(16px,5.4vw,28px);text-align:center}header button{padding-inline:10px;font-size:clamp(14px,4.2vw,16px)}
 .level{display:grid;grid-template-columns:minmax(0,1fr)}
-.mission{padding:0 max(16px,2vw) 14px;max-width:70ch}.mission h2{font-size:28px;margin-bottom:4px}.count{font-size:15px;font-weight:600}
+.mission{padding:0 max(16px,2vw) 14px;max-width:70ch}.mission h2{font-size:28px;margin-bottom:4px}h2[tabindex]:focus{outline:none}.count{font-size:15px;font-weight:600}
 .scene{background:linear-gradient(var(--sky) 0 calc(100% - 50px),var(--sea) calc(100% - 50px))}
 .top{display:grid;gap:8px;padding:0 16px 18px}
 .chain{display:grid;grid-template-columns:1fr 14px 1fr 14px 1fr;align-items:center;text-align:center}
@@ -41,10 +41,11 @@ header h1{font-size:clamp(16px,5.4vw,28px);text-align:center}header button{paddi
 .hull{background:#e4572e;color:#2b0d04;font-weight:600;text-align:center;line-height:1.15;padding:8px 0 10px;min-height:50px;clip-path:polygon(0 0,100% 0,90% 100%,10% 100%)}
 .hull small{display:block;font-size:14px}.down{transform:rotate(5deg) translateY(8px)}.down .hull{background:#8b8f94;color:#14181b}.closed .hull{background:repeating-linear-gradient(135deg,#e4572e 0 12px,#f08a68 12px 24px)}
 .panel{background:var(--sea);padding:16px max(16px,2vw) 32px;display:grid;grid-template-columns:minmax(0,1fr);gap:14px;align-content:start}
-.mini{position:sticky;top:0;z-index:2;display:flex;flex-wrap:wrap;gap:5px 6px;align-items:center;margin:-16px -16px 0;padding:8px 16px;background:var(--sea);color:#fff;font-size:15px;font-weight:600}
-.mini span{margin-right:6px}.mini i{width:18px;height:18px;border-radius:3px;background:#2fae74}.mini i.wait{background:#ffb35c}.mini i.end{background:none;border:2px dashed #fff}
+.mini{display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center;margin-top:8px;font-size:15px;font-weight:600}
+.mini span{margin-right:6px}.mini i{width:18px;height:18px;border-radius:3px;background:#167048}.mini i.wait{background:#ffe9cc;border:2px dashed #b85c00}.mini i.end{background:none;border:2px dashed var(--ink)}
 .opts{display:grid;gap:8px}.opts button{text-align:left}.note+.opts{margin-top:10px}
 .out{max-height:300px;overflow:auto;font:400 13px/1.55 var(--mono)}.out pre{margin:0 0 8px;font:inherit;white-space:pre}.cmd{font-weight:400;color:var(--act);overflow-wrap:anywhere}.out .ko{white-space:pre-wrap;overflow-wrap:anywhere;color:var(--err)}
+.tip{font:400 15px/1.4 Barlow,system-ui,sans-serif;margin:-2px 0 10px;padding-left:10px;border-left:3px solid var(--act);overflow-wrap:anywhere}.key{display:none}@media(hover:hover) and (pointer:fine){.key{display:inline}}
 form{display:flex;gap:8px;margin-top:8px}form input{flex:1;height:44px;padding:0 10px;border:1.5px solid var(--line);border-radius:8px;background:transparent;font:400 16px var(--mono)}
 .term .row{margin-top:8px}.hint{border-style:dashed}
 textarea{width:100%;min-height:96px;padding:10px;border:1.5px solid var(--line);border-radius:8px;background:transparent;margin-top:8px}
@@ -58,6 +59,12 @@ textarea{width:100%;min-height:96px;padding:10px;border:1.5px solid var(--line);
 .levels button{width:100%;height:100%;display:flex;gap:14px;align-items:center;text-align:left;border:0;padding:12px 14px}.levels b{font:700 40px/1 var(--cond);width:26px;color:light-dark(#b83a14,#ff9a78)}
 .levels span{flex:1}.levels strong{display:block;font:700 22px/1.1 var(--cond)}.levels small{font-size:15px;color:var(--soft)}.levels em{font-style:normal;font-weight:600;white-space:nowrap}
 .foot{background:var(--sea);color:#fff;padding:0 max(16px,4vw) 28px;font-size:15px}
+/* Écran étroit : la consigne reste visible pendant que l'on tape ou que l'on répond. */
+@media(max-width:899.98px) and (min-height:560px){
+ html{scroll-padding-top:220px}.level{display:block}.mission{position:sticky;top:0;z-index:3;max-width:none;padding-block:10px;background:var(--sky);border-bottom:1px solid var(--line)}.level .top{padding-top:12px}
+ .mission h2{font-size:24px;margin-bottom:2px}.mission>p{font-size:15px;line-height:1.35}.clock{margin-bottom:4px}.apps{gap:5px;margin-top:8px}.apps li{padding:2px 6px;font-size:14px}
+ .mini{margin-top:6px;gap:3px 4px;font-size:14px}.mini i{width:13px;height:13px}
+}
 @media(min-width:900px){
  .level{grid-template:"world mission" auto "world panel" 1fr/1.15fr 1fr;min-height:calc(100vh - 68px);background:var(--sea)}
  .mission{grid-area:mission;max-width:none;background:var(--sky);padding:0 24px 18px}.panel{grid-area:panel;padding:20px 24px}.mini{display:none}

@@ -1,6 +1,7 @@
 import { Cluster } from '../engine/cluster'
 import { run } from '../engine/kubectl'
 import { t } from '../i18n'
+import { advise } from './conseil'
 import { clean, type LogEntry } from './session'
 
 /** Une garde dure 480 minutes simulées, de 22 h à 6 h. Une minute = un tick. */
@@ -69,7 +70,7 @@ export class Night {
     const cmd = clean(line)
     if (!cmd || this.over || this.paused) return
     const r = run(this.cluster, cmd)
-    this.log.push({ id: (this.log.at(-1)?.id ?? 0) + 1, cmd, out: r.out, ok: r.ok })
+    this.log.push({ id: (this.log.at(-1)?.id ?? 0) + 1, cmd, out: r.out, ok: r.ok, tip: advise(cmd, r, this.cluster.view()) })
     if (this.log.length > 40) this.log.shift()
   }
 

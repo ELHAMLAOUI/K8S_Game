@@ -2,6 +2,7 @@
  * Règles du pont : ce qu'une ligne tapée dans le jeu a le droit de devenir.
  * Tout ce qui n'est pas explicitement autorisé est refusé. Aucune ligne ne passe par un shell local.
  */
+import { shellOnly } from '../src/engine/ligne.ts'
 import { t } from '../src/i18n.ts'
 
 export const NAMESPACE = 'astreinte'
@@ -48,6 +49,8 @@ export function words(line: string): string[] {
 
 export function check(line: string): Verdict {
   if (line.length > 500 || /[\0-\x1f\x7f]/.test(line)) return no(t('Commande trop longue ou illisible.', 'Command too long or unreadable.'))
+  const shell = shellOnly(line)
+  if (shell) return no(shell)
   const all = words(line)
   if (all[0] !== 'kubectl' && all[0] !== 'k') return no(t('Les commandes commencent par « kubectl » (ou « k »).', 'Commands start with "kubectl" (or "k").'))
 

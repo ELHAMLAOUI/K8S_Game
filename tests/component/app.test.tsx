@@ -216,3 +216,25 @@ it('en anglais, aucun écran ne garde de français', async () => {
   act(() => useGame.getState().open(LEVELS_EN[1]!)); solveAll(); clean(); act(() => useGame.getState().act(s => s.explain('x'))); clean()
   act(() => useGame.getState().menu()); await user.click(screen.getByRole('button', { name: 'Français' })); expect(screen.getByRole('button', { name: /^Garde de nuit/ })).toBeInTheDocument()
 })
+
+describe('focus et conseils', () => {
+  it('ouvrir un niveau ou une garde place le focus sur le titre', async () => {
+    await user.click(screen.getByRole('button', { name: /^1 ?Observer/ }))
+    expect(screen.getByRole('heading', { name: 'Fais l’inventaire' })).toHaveFocus()
+    await user.click(screen.getByRole('button', { name: 'Niveaux' }))
+    await user.click(screen.getByRole('button', { name: /Bac à sable/ }))
+    expect(screen.getByRole('heading', { name: 'Cluster libre' })).toHaveFocus()
+  })
+  it('ne prend pas le focus à un joueur qui tape', async () => {
+    go('observer')
+    const input = screen.getByRole('textbox', { name: 'Commande kubectl' })
+    await user.type(input, 'kubectl get pods{Enter}')
+    expect(screen.getByRole('heading', { name: 'Quel service est en panne ?' })).toBeInTheDocument()
+    expect(input).toHaveFocus()
+  })
+  it('affiche le conseil sous l’erreur', async () => {
+    go('observer')
+    await user.type(screen.getByRole('textbox', { name: 'Commande kubectl' }), 'kubectl logs panier{Enter}')
+    expect(within(screen.getByRole('log')).getByText(/est un Deployment, pas un pod/)).toBeInTheDocument()
+  })
+})

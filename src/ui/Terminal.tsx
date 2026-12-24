@@ -58,8 +58,8 @@ export function Terminal({ log, chips, blocked, view, line, setLine, submit, hin
   return (
     <section className="card term" aria-label="Terminal">
       <div className="out" ref={out} tabIndex={0} role="log" aria-label={t('Sortie des commandes', 'Command output')} aria-live="off">
-        {log.length === 0 && <p className="note">{t('Tape une commande, ou touche une des suggestions ci-dessous.', 'Type a command, or tap one of the suggestions below.')}</p>}
-        {log.map(l => <div key={l.id}><div className="cmd">$ {l.cmd}</div><pre className={l.ok ? '' : 'ko'}>{l.out}</pre></div>)}
+        {log.length === 0 && <p className="note">{t('Tape une commande, ou touche une des suggestions ci-dessous.', 'Type a command, or tap one of the suggestions below.')}<span className="key"> {t('Au clavier, « / » ramène ici.', 'On a keyboard, "/" brings you back here.')}</span></p>}
+        {log.map(l => <div key={l.id}><div className="cmd">$ {l.cmd}</div><pre className={l.ok ? '' : 'ko'}>{l.out}</pre>{l.tip && <p className="tip">{l.tip}</p>}</div>)}
       </div>
       <form onSubmit={go}>
         <input id="cmd" ref={input} aria-keyshortcuts="/" aria-label={t('Commande kubectl', 'kubectl command')} aria-describedby="cmd-error" autoComplete="off" autoCapitalize="off" autoCorrect="off" spellCheck={false} placeholder="kubectl …"

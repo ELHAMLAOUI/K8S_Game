@@ -4,6 +4,7 @@ import { TICK_MS, useGame } from '../game/store'
 import { t } from '../i18n'
 import { Scene } from './Scene'
 import { insertPod, Terminal } from './Terminal'
+import { useTitleFocus } from './titre'
 
 const KNOWN = new Set(['deployment', 'replicaset'])
 const CHIPS = ['get pods', 'get deploy', 'describe pod {pod}', 'logs {pod}', 'get endpoints', 'get svc -o wide']
@@ -19,6 +20,7 @@ export function NightPage({ night }: { night: Night }) {
     return () => clearInterval(timer)
   }, [night, over, paused, turn])
 
+  const title = useTitleFocus(String(over))
   const view = night.cluster.view(), health = Math.ceil(night.health)
   return (
     <>
@@ -29,9 +31,9 @@ export function NightPage({ night }: { night: Night }) {
       </header>
       <main className="level">
         <section className="mission">
-          {free ? <h2>{t('Cluster libre', 'Free cluster')}</h2> : <>
+          {free ? <h2 ref={title} tabIndex={-1}>{t('Cluster libre', 'Free cluster')}</h2> : <>
             <p className="count">{t('Ta garde finit à 6 h', 'Your shift ends at 06:00')}</p>
-            <div className="clock"><h2>{over ? night.won ? t('Le jour se lève', 'The sun is rising') : t('Le cluster est tombé', 'The cluster is down') : night.clock()}</h2>{!over && <button onClick={() => turn(n => { n.paused = !n.paused })}>{paused ? t('Reprendre', 'Resume') : 'Pause'}</button>}</div>
+            <div className="clock"><h2 ref={title} tabIndex={-1}>{over ? night.won ? t('Le jour se lève', 'The sun is rising') : t('Le cluster est tombé', 'The cluster is down') : night.clock()}</h2>{!over && <button onClick={() => turn(n => { n.paused = !n.paused })}>{paused ? t('Reprendre', 'Resume') : 'Pause'}</button>}</div>
             <div className="meter" role="meter" aria-label={t('Santé du cluster', 'Cluster health')} aria-valuemin={0} aria-valuemax={100} aria-valuenow={health}><span>{t('Santé', 'Health')}</span><i><i className={health < 40 ? 'low' : ''} style={{ width: `${health}%` }} /></i><b>{health} %</b></div>
           </>}
           <ul className="apps" aria-label="Services">

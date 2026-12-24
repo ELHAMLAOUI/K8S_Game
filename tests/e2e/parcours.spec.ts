@@ -88,3 +88,12 @@ test('beaucoup de pods et de commandes ne déforment pas la page', async ({ page
   await expect(page.locator('.world .pod.ok')).toHaveCount(8)
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
 })
+
+test('la question reste visible quand les réponses s’affichent', async ({ page }) => {
+  await open(page, 'observer')
+  await playStep(page, LEVELS[0]!, 0)
+  const last = page.locator('.opts button').last()
+  await last.scrollIntoViewIfNeeded()
+  await page.mouse.wheel(0, 2000)
+  await expect(page.getByRole('heading', { name: 'Quel service est en panne ?' })).toBeInViewport({ ratio: 1 })
+})

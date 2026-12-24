@@ -2,13 +2,14 @@ import { Cluster } from '../engine/cluster'
 import { run, tokenize, type Result } from '../engine/kubectl'
 import type { KEvent, View } from '../engine/types'
 import { t } from '../i18n'
+import { advise } from './conseil'
 import type { Cond, Level, Step } from './level'
 
 export type Action = ['cmd', string] | ['choose', number] | ['hint'] | ['why', string]
 /** Une partie = la suite des actions datées. Le moteur étant déterministe, la rejouer redonne le même état. */
 export interface Journal { level: string; time: number; actions: { t: number; a: Action }[] }
 export interface Frame { view: View; events: KEvent[] }
-export interface LogEntry { id: number; cmd: string; out: string; ok: boolean }
+export interface LogEntry { id: number; cmd: string; out: string; ok: boolean; tip?: string }
 
 export const SCORE = { solve: 60, diagnose: 40, hint: 10 }
 
@@ -72,7 +73,7 @@ export class Session {
   complete(cmd: string, r: Result) {
     this.record(['cmd', cmd])
     const s = this.step
-    this.log.push({ id: this.actions.length, cmd, out: r.out, ok: r.ok })
+    this.log.push({ id: this.actions.length, cmd, out: r.out, ok: r.ok, tip: advise(cmd, r, this.cluster.view()) })
     if (this.log.length > 40) this.log.shift()
     if (r.ok) this.ran.push(cmd.replace(/^k(ubectl)? /, ''))
     this.saw.push(r.out)

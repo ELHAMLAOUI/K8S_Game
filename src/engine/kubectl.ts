@@ -1,5 +1,6 @@
 import { t as tr } from '../i18n'
 import type { Cluster } from './cluster'
+import { shellOnly } from './ligne'
 import type { Deployment, Pod, Service } from './types'
 
 /** ok : commande acceptée. game : message du jeu, pas de kubectl. */
@@ -51,6 +52,8 @@ const notFound = (kind: string, name: string) => ko(`Error from server (NotFound
 const cpuText = (m: number) => m % 1000 ? `${m}m` : String(m / 1000)
 
 export function run(c: Cluster, line: string): Result {
+  const shell = shellOnly(line)
+  if (shell) return game(shell)
   const words = tokenize(line)
   if (words[0] === 'k') words[0] = 'kubectl'
   if (words[0] !== 'kubectl') return game(tr('Les commandes commencent par « kubectl » (ou « k »).', 'Commands start with "kubectl" (or "k").'))
@@ -82,6 +85,8 @@ function target(pos: string[]): { kind: string; names: string[] } | Result {
   const kind = own(KINDS, first)
   return kind ? { kind, names: rest } : noType(first)
 }
+/** Le type d'objet désigné par ce mot, s'il existe : « po » donne « pods ». */
+export const kindOf = (word: string) => own(KINDS, word)
 const own = (o: Record<string, string>, k: string) => Object.hasOwn(o, k) ? o[k] : undefined
 const noType = (t: string) => ko(`error: the server doesn't have a resource type "${t}"`)
 const isResult = (x: object): x is Result => 'out' in x
@@ -101,7 +106,7 @@ const VERBS: Record<string, Handler> = {
     if (isResult(t)) return t
     const o = a.flags['-o'] ?? a.flags['--output']
     if (o && o !== 'wide') return game(tr('Seul « -o wide » est pris en charge.', 'Only "-o wide" is supported.'))
-    if (t.kind === 'all') return ok(['pods', 'services', 'deployments', 'replicasets'].map(k => list(c, k, a, [])).filter(r => r.ok).map(r => r.out).join('\n\n'))
+    if (t.kind === 'all') return ok(['pods', 'services', 'deployments', 'replicasets'].map(k => list(c, k, a, [], true)).filter(r => r.ok && r.out !== EMPTY).map(r => r.out).join('\n\n') || EMPTY)
     return list(c, t.kind, a, t.names)
   },
 
@@ -340,7 +345,11 @@ function remove(c: Cluster, kind: string, name: string): string | Result {
   return game(tr(`Supprimer « ${kind} » n’est pas prévu ici.`, `Deleting "${kind}" is not supported here.`))
 }
 
-function list(c: Cluster, kind: string, a: Args, names: string[]): Result {
+const EMPTY = 'No resources found in default namespace.'
+/** Avec « get all », le vrai kubectl écrit le type devant chaque nom. */
+const PREFIX: Record<string, string> = { pods: 'pod/', services: 'service/', deployments: 'deployment.apps/', replicasets: 'replicaset.apps/' }
+
+function list(c: Cluster, kind: string, a: Args, names: string[], typed = false): Result {
   const wide = (a.flags['-o'] ?? a.flags['--output']) === 'wide', show = !!a.flags['--show-labels']
   const sel = a.flags['-l'] ?? a.flags['--selector'], want = sel ? pairs(sel.split(',')) : {}
   if (!want) return ko(`error: unable to parse requirement: ${sel}`)
@@ -380,8 +389,8 @@ function list(c: Cluster, kind: string, a: Args, names: string[]): Result {
   }
   for (const n of names) if (!rows.some(r => r.name === n)) return notFound(kind, n)
   rows = rows.filter(r => (!names.length || names.includes(r.name)) && Object.entries(want).every(([k, v]) => r.labels[k] === v))
-  if (!rows.length) return ok('No resources found in default namespace.')
-  return ok(table([[...head, ...(show ? ['LABELS'] : [])], ...rows.map(r => [...r.cells, ...(show ? [labels(r.labels)] : [])])]))
+  if (!rows.length) return ok(EMPTY)
+  return ok(table([[...head, ...(show ? ['LABELS'] : [])], ...rows.map(r => [(typed ? PREFIX[kind] : '') + r.cells[0]!, ...r.cells.slice(1), ...(show ? [labels(r.labels)] : [])])]))
 }
 
 function addresses(c: Cluster, s: Service) {

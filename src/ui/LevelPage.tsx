@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { t } from '../i18n'
 import { levels, type Level } from '../game/level'
 import type { Session } from '../game/session'
@@ -6,6 +6,7 @@ import { TICK_MS, useGame } from '../game/store'
 import { Replay } from './Replay'
 import { Scene } from './Scene'
 import { insertPod, Terminal } from './Terminal'
+import { useTitleFocus } from './titre'
 
 /** Partie jouée sur un vrai cluster : c'est le pont qui exécute, prépare et fait avancer. */
 export interface Real { error: string; next?: Level; start(l: Level): void; leave(): void; submit(line: string): Promise<void> }
@@ -22,15 +23,7 @@ export function LevelPage({ session, real }: { session: Session; real?: Real }) 
     return () => clearInterval(timer)
   }, [session, session.finished, act, !real])
 
-  // Le bouton choisi disparaît avec son étape : sans ce relais, le focus clavier se perd et Firefox n'atteint plus les pods.
-  const title = useRef<HTMLHeadingElement>(null)
-  const stage = `${session.index} ${session.finished}`
-  const shown = useRef({ session, stage })
-  useEffect(() => {
-    const before = shown.current
-    shown.current = { session, stage }
-    if (before.session === session && before.stage !== stage && document.activeElement === document.body) title.current?.focus({ preventScroll: true })
-  }, [session, stage])
+  const title = useTitleFocus(`${session.index} ${session.finished}`)
 
   const view = session.cluster.view()
   const { step, level } = session
@@ -52,13 +45,13 @@ export function LevelPage({ session, real }: { session: Session; real?: Real }) 
           <p className="count">{session.won ? t('Niveau terminé', 'Level complete') : t(`Étape ${session.index + 1} sur ${level.steps.length}`, `Step ${session.index + 1} of ${level.steps.length}`)}</p>
           <h2 ref={title} tabIndex={-1}>{step ? step.title : t('Mission réussie', 'Mission accomplished')}</h2>
           <p>{step ? step.text : session.finished ? t('Voici ton bilan.', 'Here is your report.') : t('Il reste une question, puis ton bilan.', 'One question left, then your report.')}</p>
-        </section>
-        <section className="world" aria-label={t('État du cluster', 'Cluster state')}><Scene view={view} known={session.known} onPod={n => setLine(insertPod(line, n, view.pods.map(p => p.name)))} /></section>
-        <div className="panel">
           {!session.finished && <div className="mini" aria-hidden="true">
             {view.deployments.map(d => <span key={d.name}>{d.name} {d.ready}/{d.desired}</span>)}
             {view.pods.map(p => <i key={p.name} className={p.status === 'Terminating' ? 'end' : p.ready ? 'ok' : 'wait'} />)}
           </div>}
+        </section>
+        <section className="world" aria-label={t('État du cluster', 'Cluster state')}><Scene view={view} known={session.known} onPod={n => setLine(insertPod(line, n, view.pods.map(p => p.name)))} /></section>
+        <div className="panel">
           {real?.error && <p className="card err" role="alert">{real.error}</p>}
           <p className="card msg" aria-live="polite" aria-atomic="true">{session.message}</p>
           {step && !doing && (
