@@ -39,7 +39,7 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: npx playwright install --with-deps chromium
-      - run: npm run e2e -- --project=${{ matrix.projet }}
+      - run: npm run e2e -- --project=${{ matrix.projet }} --reporter=list,github
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
