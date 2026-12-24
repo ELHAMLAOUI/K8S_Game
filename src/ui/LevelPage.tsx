@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { t } from '../i18n'
 import { levels, type Level } from '../game/level'
 import type { Session } from '../game/session'
@@ -22,6 +22,16 @@ export function LevelPage({ session, real }: { session: Session; real?: Real }) 
     return () => clearInterval(timer)
   }, [session, session.finished, act, !real])
 
+  // Le bouton choisi disparaît avec son étape : sans ce relais, le focus clavier se perd et Firefox n'atteint plus les pods.
+  const title = useRef<HTMLHeadingElement>(null)
+  const stage = `${session.index} ${session.finished}`
+  const shown = useRef({ session, stage })
+  useEffect(() => {
+    const before = shown.current
+    shown.current = { session, stage }
+    if (before.session === session && before.stage !== stage && document.activeElement === document.body) title.current?.focus({ preventScroll: true })
+  }, [session, stage])
+
   const view = session.cluster.view()
   const { step, level } = session
   const doing = step?.kind === 'do'
@@ -40,7 +50,7 @@ export function LevelPage({ session, real }: { session: Session; real?: Real }) 
       <main className="level">
         <section className="mission" aria-live="polite">
           <p className="count">{session.won ? t('Niveau terminé', 'Level complete') : t(`Étape ${session.index + 1} sur ${level.steps.length}`, `Step ${session.index + 1} of ${level.steps.length}`)}</p>
-          <h2>{step ? step.title : t('Mission réussie', 'Mission accomplished')}</h2>
+          <h2 ref={title} tabIndex={-1}>{step ? step.title : t('Mission réussie', 'Mission accomplished')}</h2>
           <p>{step ? step.text : session.finished ? t('Voici ton bilan.', 'Here is your report.') : t('Il reste une question, puis ton bilan.', 'One question left, then your report.')}</p>
         </section>
         <section className="world" aria-label={t('État du cluster', 'Cluster state')}><Scene view={view} known={session.known} onPod={n => setLine(insertPod(line, n, view.pods.map(p => p.name)))} /></section>

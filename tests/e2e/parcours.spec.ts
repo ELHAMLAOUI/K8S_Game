@@ -45,8 +45,7 @@ test('jouable entièrement au clavier', async ({ page }) => {
   await open(page, 'etat-voulu')
   const reach = async (name: string | RegExp) => { for (let i = 0; i < 40; i++) { await page.keyboard.press('Tab'); if (await page.getByRole('button', { name }).first().evaluate(e => e === document.activeElement)) return } throw new Error(`inaccessible : ${name}`) }
   await reach('Il restera 2 pods'); await page.keyboard.press('Enter')
-  await expect(page.getByRole('heading', { name: 'Supprime un pod' })).toBeVisible()
-  await page.evaluate(() => (document.activeElement as HTMLElement)?.blur())
+  await expect(page.getByRole('heading', { name: 'Supprime un pod' })).toBeFocused()
   await reach(/Insérer le nom du pod/); await page.keyboard.press('Enter')
   await expect(page.getByRole('textbox')).toHaveValue(/describe pod boutique-/)
   await reach('delete pod'); await page.keyboard.press('Enter')
