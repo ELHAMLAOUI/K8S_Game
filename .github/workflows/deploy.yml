@@ -26,6 +26,10 @@ jobs:
   parcours:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        projet: [telephone, pc]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -35,16 +39,16 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: npx playwright install --with-deps chromium
-      - run: npm run e2e
+      - run: npm run e2e -- --project=${{ matrix.projet }}
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
-          name: test-results
+          name: test-results-${{ matrix.projet }}
           path: test-results
           if-no-files-found: ignore
-      # Le site publié est exactement celui que les parcours viennent de tester.
+      # Un seul des deux jobs fournit le site ; la publication attend la réussite des deux.
       - uses: actions/upload-pages-artifact@v5
-        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        if: matrix.projet == 'pc' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         with:
           path: dist
 
