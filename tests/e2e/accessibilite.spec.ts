@@ -15,6 +15,7 @@ for (const scheme of ['light', 'dark'] as const) test.describe(`thème ${scheme}
     await open(page, 'nuit', 10); await expect(page.getByText('0 points', { exact: true })).toBeVisible({ timeout: 30_000 }); await audit(page)
     for (const h of ['libre', 'reel']) { await open(page, h); await page.reload(); await audit(page) }
   })
+  test('visite 3D', async ({ page }) => { await open(page, 'visite'); await page.getByRole('button', { name: 'Déploiement' }).click(); await page.getByRole('button', { name: 'boutique', exact: true }).click(); await audit(page) })
   test('question, erreur et terminal', async ({ page }) => {
     await open(page, 'etat-voulu'); await audit(page)
     for (let i = 0; i < 3; i++) await playStep(page, LEVELS[1]!, i)
@@ -26,7 +27,7 @@ for (const scheme of ['light', 'dark'] as const) test.describe(`thème ${scheme}
 })
 for (const width of [320, 360, 768, 1024]) test(`aucun débordement à ${width} px`, async ({ page }) => {
   await page.setViewportSize({ width, height: 700 })
-  for (const h of ['', ...LEVELS.map(l => l.id), 'nuit', 'libre', 'reel']) {
+  for (const h of ['', ...LEVELS.map(l => l.id), 'nuit', 'libre', 'reel', 'visite']) {
     await open(page, h); await page.reload()
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), h).toBeLessThanOrEqual(0)

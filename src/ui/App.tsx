@@ -8,6 +8,7 @@ import { NightPage } from './NightPage'
 import { RealPage } from './RealPage'
 import { Scene } from './Scene'
 import { Stars } from './Stars'
+import { VisitPage } from './VisitPage'
 
 const pod = (name: string, node: string | null, status = 'Running') => ({ name, app: 'boutique', node, status, ready: status === 'Running', rev: 1 })
 const HERO: View = {
@@ -21,7 +22,7 @@ const HERO: View = {
 const here = (g: { page: string; session: { level: { id: string } } | null }) => g.page || (g.session?.level.id ?? '')
 
 export function App() {
-  const { session, page, night, open, menu, watch, real, lang } = useGame()
+  const { session, page, night, open, menu, watch, real, tour, lang } = useGame()
   const id = here(useGame.getState())
 
   // L'adresse suit le niveau ouvert : un lien « #exposer » mène droit au niveau 3.
@@ -30,6 +31,7 @@ export function App() {
       const want = location.hash.slice(1), now = here(useGame.getState())
       if (want === now) return
       if (want === 'nuit' || want === 'libre') return watch(want === 'libre')
+      if (want === 'visite') return tour()
       if (/^reel(=|$)/.test(want)) return real()
       const level = levels().find(l => l.id === want)
       if (level) open(level); else menu()
@@ -37,7 +39,7 @@ export function App() {
     if (!useGame.getState().session) read()
     addEventListener('hashchange', read)
     return () => removeEventListener('hashchange', read)
-  }, [open, menu, watch, real])
+  }, [open, menu, watch, real, tour])
   useEffect(() => {
     const now = here(useGame.getState())
     // Le jeton du pont, dans l'adresse, est lu puis retiré par l'écran du cluster réel.
@@ -49,12 +51,13 @@ export function App() {
   useEffect(() => { document.documentElement.lang = lang; document.title = t('Astreinte, le jeu Kubernetes', 'Astreinte, the Kubernetes game') }, [lang])
 
   if (page === 'reel') return <RealPage />
+  if (page === 'visite') return <VisitPage />
   if (night) return <NightPage night={night} />
   return session ? <LevelPage key={id} session={session} /> : <Menu />
 }
 
 function Menu() {
-  const { scores, best, open, watch, real } = useGame()
+  const { scores, best, open, watch, real, tour } = useGame()
   const all = levels(), next = all.find(l => scores[l.id] === undefined) ?? all[0]!
   return (
     <main className="menu">
@@ -73,6 +76,7 @@ function Menu() {
         ))}
       </ol>
       <section className="modes" aria-label={t('Autres modes', 'Other modes')}>
+        <button onClick={tour}><strong>{t('Visite 3D du port', '3D tour of the port')}</strong><span>{t('Tourne autour du cluster, ouvre un pod, coule un navire et regarde la suite.', 'Move around the cluster, open a pod, sink a ship and watch what happens.')}</span><em>{t('Sans score, idéal pour débuter', 'No score, a good first step')}</em></button>
         <button onClick={() => watch(false)}><strong>{t('Garde de nuit', 'Night shift')}</strong><span>{t('Tiens bon de 22 h à 6 h. Les pannes s’enchaînent de plus en plus vite.', 'Hold on from 22:00 to 06:00. Failures come faster and faster.')}</span><em>{best ? t(`Record : ${best} points`, `Best: ${best} points`) : '6 min'}</em></button>
         <button onClick={() => watch(true)}><strong>{t('Bac à sable', 'Sandbox')}</strong><span>{t('Un cluster libre, avec des pannes à déclencher quand tu veux.', 'A free cluster, with failures to trigger whenever you like.')}</span><em>{t('Sans limite de temps', 'No limit')}</em></button>
         <button onClick={real}><strong>{t('Cluster réel', 'Real cluster')}</strong><span>{t('Trois missions sur ton propre cluster, en local ou par SSH.', 'Three missions on your own cluster, locally or over SSH.')}</span><em>{t('À installer sur ta machine', 'Setup required')}</em></button>

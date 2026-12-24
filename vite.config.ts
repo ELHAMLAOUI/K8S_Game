@@ -13,7 +13,11 @@ export default defineConfig(({ mode }) => ({
       registerType: 'autoUpdate',
       injectRegister: 'script-defer',
       includeAssets: ['icon.svg'],
-      workbox: { globPatterns: ['**/*.{js,css,html,svg,woff2}'] },
+      // La bibliothèque 3D ne se télécharge qu'à la première visite du port ; elle reste ensuite disponible hors ligne.
+      workbox: {
+        globPatterns: ['**/*.{js,css,html,svg,woff2}'], globIgnores: ['**/port3d-*.js'],
+        runtimeCaching: [{ urlPattern: /\/port3d-[^/]+\.js$/, handler: 'CacheFirst', options: { cacheName: 'port3d', expiration: { maxEntries: 2 } } }],
+      },
       manifest: {
         name: 'Astreinte', short_name: 'Astreinte', lang: 'fr', description: 'Comprendre Kubernetes avec kubectl, en jouant.',
         display: 'standalone', background_color: '#ffd45e', theme_color: '#ffd45e', start_url: './',
@@ -24,6 +28,6 @@ export default defineConfig(({ mode }) => ({
   test: {
     include: ['tests/{unit,property,component,perf}/**/*.test.{ts,tsx}'],
     setupFiles: ['tests/setup.ts'],
-    coverage: { provider: 'v8', include: ['src/**'], exclude: ['src/main.tsx', 'src/engine/types.ts'], reporter: ['text', 'html'], thresholds: { lines: 90, functions: 90, branches: 85 } },
+    coverage: { provider: 'v8', include: ['src/**'], exclude: ['src/main.tsx', 'src/engine/types.ts', 'src/ui/port3d.ts' /* WebGL : testé dans de vrais navigateurs */], reporter: ['text', 'html'], thresholds: { lines: 90, functions: 90, branches: 85 } },
   },
 }))

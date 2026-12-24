@@ -11,6 +11,14 @@ test('après une première visite, un niveau se joue sans réseau', async ({ pag
   await finish(page, LEVELS[1]!)
   await expect(page.getByText('100 / 100')).toBeVisible()
 })
+test('la visite 3D, ouverte une fois, revient sans réseau', async ({ page, context }) => {
+  await open(page)
+  await page.evaluate(async () => { await navigator.serviceWorker.ready })
+  await page.goto('/#visite'); await page.reload()
+  await expect(page.locator('.port canvas[data-ready]')).toBeVisible({ timeout: 30_000 })
+  await context.setOffline(true); await page.reload()
+  await expect(page.locator('.port canvas[data-ready]')).toBeVisible({ timeout: 30_000 })
+})
 test('la page ne contacte aucun autre site', async ({ page }) => {
   const out: string[] = []
   page.on('request', r => { if (!r.url().startsWith('http://localhost:4173') && !r.url().startsWith('data:')) out.push(r.url()) })

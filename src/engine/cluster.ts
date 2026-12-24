@@ -60,6 +60,27 @@ export class Cluster {
     this.event('Warning', 'NodeNotReady', `node/${name}`, 'node-controller', `Node ${name} status is now: NodeNotReady`)
   }
 
+  /** Le nœud répond de nouveau : ses pods encore voulus repartent, les autres finissent de s'arrêter. */
+  restoreNode(name: string) {
+    const n = this.nodes.find(n => n.name === name)
+    if (!n || n.ready) return
+    n.ready = true
+    n.downSince = null
+    this.event('Normal', 'NodeReady', `node/${name}`, 'kubelet', `Node ${name} status is now: NodeReady`)
+  }
+  addNode(name: string, cpu = 4000) {
+    if (this.nodes.some(n => n.name === name)) return
+    this.nodes.push({ name, ready: true, unschedulable: false, cpu, downSince: null, createdAt: this.time })
+    this.event('Normal', 'RegisteredNode', `node/${name}`, 'node-controller', `Node ${name} event: Registered Node ${name} in Controller`)
+  }
+  /** Fait échouer, ou réussir, la readiness probe d'un pod. */
+  setProbe(p: Pod, passes: boolean) {
+    p.unready = !passes
+    if (passes) return
+    p.ready = false
+    this.event('Warning', 'Unhealthy', `pod/${p.name}`, 'kubelet', 'Readiness probe failed: HTTP probe failed with statuscode: 503')
+  }
+
   // --- Lectures ---------------------------------------------------------------------
 
   setsOf(d: string) { return this.replicaSets.filter(r => r.owner === d).sort((a, b) => a.revision - b.revision) }
@@ -238,7 +259,7 @@ export class Cluster {
         return
       case 'Running':
         if (this.crashes(p)) { if (age >= DELAY.crash) { p.ready = false; this.set(p, 'Error') } }
-        else if (age >= DELAY.ready) p.ready = true
+        else if (age >= DELAY.ready) p.ready = !p.unready
         return
       case 'Error':
         if (age < DELAY.crash) return

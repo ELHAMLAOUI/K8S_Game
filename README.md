@@ -27,11 +27,14 @@ Un lien direct ouvre un niveau : ajouter `#etat-voulu`, `#exposer`, etc. à l'ad
 
 | Mode | Adresse | Principe |
 |---|---|---|
+| Visite 3D du port | `#visite` | Tourner autour d'un cluster simulé et toucher ses objets, en trois vues : placement, réseau, déploiement. Sans score. |
 | Garde de nuit | `#nuit` | Tenir de 22 h à 6 h (environ 6 minutes). Les pannes se rapprochent ; leur cause est expliquée une fois réglées. |
 | Bac à sable | `#libre` | Cluster simulé libre, avec six pannes à provoquer soi-même. |
 | Cluster réel | `#reel` | Trois missions sur un vrai cluster, en local ou par SSH. |
 
-Ces modes s'inspirent de ceux de [K8s Games](https://k8sgames.com/). Aucun code ni aucune image n'en est repris.
+La visite 3D utilise le même moteur que les niveaux, et ses boutons lancent de vraies commandes `kubectl` sur le simulateur. La bibliothèque 3D (three.js, environ 150 ko compressés) ne se charge qu'à son ouverture. Sans WebGL, les explications et les gestes restent utilisables.
+
+Les trois autres modes s'inspirent de ceux de [K8s Games](https://k8sgames.com/). Aucun code ni aucune image n'en est repris.
 
 ## Jouer sur un vrai cluster
 
@@ -78,9 +81,11 @@ src/engine/   simulateur, sans aucune dépendance à l'écran
   cluster.ts    contrôleurs, scheduler, kubelet ; tick() avance d'une seconde simulée
   kubectl.ts    analyse et exécution des commandes
 src/game/     règles : étapes, score, indices, journal, ralenti
+  visite.ts     règles de la visite 3D ; state() décrit ce que la scène doit montrer
 src/levels/   un fichier YAML par niveau
 src/i18n.ts   langue courante ; t('français', 'english') choisit le texte
 src/ui/       React
+  port3d.ts     scène 3D (three.js), sans aucune règle de Kubernetes, chargée à la demande
 src/levels-reels/  missions sur un vrai cluster ; « cluster » y décrit les objets créés au départ
 src/reel/     lecture d'un vrai cluster et dialogue avec le pont
 pont/         le pont : serveur local, règles, appels à kubectl
@@ -121,6 +126,7 @@ Pour les parcours : `npx playwright install` une fois. `ASTREINTE_ALL=1` ajoute 
 ## Écarts avec un vrai cluster
 
 - Les délais sont raccourcis : un nœud perdu est évincé après 6 secondes au lieu de plusieurs minutes.
+- Dans la visite 3D, « Mettre un pod en panne » fait échouer sa readiness probe directement : aucune commande `kubectl` ne correspond à ce geste, ni à « Couler » un navire.
 - Un pod n'a qu'un conteneur, et tout est dans l'espace de noms `default`.
 - `describe pod` avec un début de nom affiche les événements ; le vrai `kubectl` ne le fait qu'avec le nom complet.
 - `kubectl logs` n'affiche que quelques lignes fixes par image.

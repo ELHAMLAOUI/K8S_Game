@@ -19,7 +19,7 @@ export function loadBest(): number {
   try { const n = Number(localStorage.getItem(BEST)); return Number.isInteger(n) && n > 0 ? n : 0 } catch { return 0 }
 }
 
-export type Page = '' | 'nuit' | 'libre' | 'reel'
+export type Page = '' | 'nuit' | 'libre' | 'reel' | 'visite'
 
 interface Game {
   lang: Lang
@@ -42,6 +42,8 @@ interface Game {
   /** Ouvre l'écran du cluster réel, puis y place ou en retire une partie. */
   real(): void
   play(s: Session | null): void
+  /** Ouvre la visite 3D du port. */
+  tour(): void
   act(f: (s: Session) => void): void
 }
 
@@ -69,6 +71,7 @@ export const useGame = create<Game>((set, get) => ({
     set({ version: version + 1 })
   },
   real: () => set({ session: null, page: 'reel', night: null }),
+  tour: () => set({ session: null, page: 'visite', night: null }),
   play: session => set({ session, version: 0 }),
   act: f => {
     const { session, scores, version } = get()

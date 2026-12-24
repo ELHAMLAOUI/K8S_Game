@@ -7,6 +7,8 @@ export interface Pod {
   name: string; owner: string; app: string; hash: string; template: Template
   node: string | null; status: PodStatus; ready: boolean; restarts: number
   createdAt: number; since: number; deletingAt: number | null
+  /** Vrai quand la readiness probe échoue : le pod tourne, sans être prêt. */
+  unready?: boolean
 }
 export interface Service { name: string; selector: Record<string, string>; port: number; ip: string; createdAt: number }
 export interface Node { name: string; ready: boolean; unschedulable: boolean; cpu: number; downSince: number | null; createdAt: number }
