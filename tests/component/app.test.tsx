@@ -37,7 +37,7 @@ describe('terminal', () => {
   it('exécute, affiche la sortie et vide la ligne', async () => {
     go('observer')
     await user.type(input(), 'kubectl get nodes{Enter}')
-    expect(within(screen.getByRole('log')).getByText(/node-1 +Ready/)).toBeInTheDocument()
+    expect(screen.getByRole('log')).toHaveTextContent(/node-1 +Ready/)
     expect(input().value).toBe('')
   })
   it('refuse une ligne vide, puis efface l’erreur', async () => {
@@ -236,5 +236,22 @@ describe('focus et conseils', () => {
     go('observer')
     await user.type(screen.getByRole('textbox', { name: 'Commande kubectl' }), 'kubectl logs panier{Enter}')
     expect(within(screen.getByRole('log')).getByText(/est un Deployment, pas un pod/)).toBeInTheDocument()
+  })
+  it('Tab complète, montre les choix une fois, puis quitte le terminal', async () => {
+    go('observer')
+    const input = screen.getByRole('textbox', { name: 'Commande kubectl' }) as HTMLInputElement
+    await user.type(input, 'kubectl get de'); await user.tab()
+    expect(input.value).toBe('kubectl get deployments '); expect(input).toHaveFocus()
+    await user.tab(); expect(input).not.toHaveFocus()
+    await user.clear(input); await user.type(input, 'kubectl logs bou'); await user.tab()
+    expect(input.value).toMatch(/^kubectl logs boutique-/); expect(input).toHaveFocus()
+    await user.tab(); expect(screen.getByText(/^Suites possibles : boutique-/)).toBeInTheDocument(); expect(input).toHaveFocus()
+    await user.tab(); expect(input).not.toHaveFocus(); expect(screen.queryByText(/^Suites possibles/)).toBeNull()
+  })
+  it('Maj+Tab quitte toujours le terminal', async () => {
+    go('observer')
+    const input = screen.getByRole('textbox', { name: 'Commande kubectl' }) as HTMLInputElement
+    await user.type(input, 'kubectl get de'); await user.tab({ shift: true })
+    expect(input).not.toHaveFocus(); expect(input.value).toBe('kubectl get de')
   })
 })

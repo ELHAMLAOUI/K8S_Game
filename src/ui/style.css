@@ -45,6 +45,9 @@ header h1{font-size:clamp(16px,5.4vw,28px);text-align:center}header button{paddi
 .mini span{margin-right:6px}.mini i{width:18px;height:18px;border-radius:3px;background:#167048}.mini i.wait{background:#ffe9cc;border:2px dashed #b85c00}.mini i.end{background:none;border:2px dashed var(--ink)}
 .opts{display:grid;gap:8px}.opts button{text-align:left}.note+.opts{margin-top:10px}
 .out{max-height:300px;overflow:auto;font:400 13px/1.55 var(--mono)}.out pre{margin:0 0 8px;font:inherit;white-space:pre}.cmd{font-weight:400;color:var(--act);overflow-wrap:anywhere}.out .ko{white-space:pre-wrap;overflow-wrap:anywhere;color:var(--err)}
+.choices{overflow-wrap:anywhere}.choices:empty,.tab wbr{display:none}
+/* Écran étroit : aucune sortie ne dépasse, les colonnes des tableaux s'ajustent. */
+@media(max-width:899.98px){.term{padding-inline:10px}.out{font-size:clamp(11px,3vw,13px)}.out pre{white-space:pre-wrap;overflow-wrap:anywhere}.tab{display:table;white-space:normal;overflow-wrap:normal}.tab>span{display:table-row}.tab>span>span{display:table-cell;padding-right:6px}.tab>span>:last-child{padding-right:0}.tab wbr{display:inline}.tab .short{white-space:nowrap}.tab .long{overflow-wrap:anywhere;min-width:12ch}}
 .tip{font:400 15px/1.4 Barlow,system-ui,sans-serif;margin:-2px 0 10px;padding-left:10px;border-left:3px solid var(--act);overflow-wrap:anywhere}.key{display:none}@media(hover:hover) and (pointer:fine){.key{display:inline}}
 form{display:flex;gap:8px;margin-top:8px}form input{flex:1;height:44px;padding:0 10px;border:1.5px solid var(--line);border-radius:8px;background:transparent;font:400 16px var(--mono)}
 .term .row{margin-top:8px}.hint{border-style:dashed}

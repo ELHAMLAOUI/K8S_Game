@@ -97,3 +97,16 @@ test('la question reste visible quand les réponses s’affichent', async ({ pag
   await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight))
   await expect(page.getByRole('heading', { name: 'Quel service est en panne ?' })).toBeInViewport({ ratio: 1 })
 })
+
+test('les tableaux tiennent sur un petit téléphone, et gardent leurs colonnes sur grand écran', async ({ page }, info) => {
+  const wide = ['pc', 'firefox'].includes(info.project.name)
+  if (!wide) await page.setViewportSize({ width: 360, height: 640 })
+  await open(page, 'observer')
+  const log = page.getByRole('log')
+  for (const c of ['get pods', 'get pods -o wide', 'get events', 'get all', 'describe pod panier']) {
+    await type(page, 'kubectl ' + c)
+    if (!wide) expect(await log.evaluate(e => e.scrollWidth - e.clientWidth), c).toBeLessThanOrEqual(0)
+    // Sur grand écran, une cellule ne se coupe jamais. La dernière porte le retour à la ligne : on ne la compte pas.
+    else expect(await log.evaluate(e => [...e.querySelectorAll('.tab>span>span:not(:last-child)')].filter(x => new Set([...x.getClientRects()].map(r => Math.round(r.y))).size > 1).map(x => x.textContent)), c).toEqual([])
+  }
+})
