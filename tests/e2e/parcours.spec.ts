@@ -101,12 +101,12 @@ test('la question reste visible quand les réponses s’affichent', async ({ pag
 test('les tableaux tiennent sur un petit téléphone, et gardent leurs colonnes sur grand écran', async ({ page }, info) => {
   const wide = ['pc', 'firefox'].includes(info.project.name)
   if (!wide) await page.setViewportSize({ width: 360, height: 640 })
-  await open(page, 'observer')
   const log = page.getByRole('log')
-  for (const c of ['get pods', 'get pods -o wide', 'get events', 'get all', 'describe pod panier']) {
+  for (const level of ['observer', 'diagnostiquer', 'exposer']) for (const c of ['get pods', 'get pods -o wide', 'get events', 'get all', 'get svc -o wide']) {
+    if (c === 'get pods') await open(page, level)
     await type(page, 'kubectl ' + c)
-    if (!wide) expect(await log.evaluate(e => e.scrollWidth - e.clientWidth), c).toBeLessThanOrEqual(0)
+    if (!wide) expect(await log.evaluate(e => e.scrollWidth - e.clientWidth), `${level} : ${c}`).toBeLessThanOrEqual(0)
     // Sur grand écran, une cellule ne se coupe jamais. La dernière porte le retour à la ligne : on ne la compte pas.
-    else expect(await log.evaluate(e => [...e.querySelectorAll('.tab>span>span:not(:last-child)')].filter(x => new Set([...x.getClientRects()].map(r => Math.round(r.y))).size > 1).map(x => x.textContent)), c).toEqual([])
+    else expect(await log.evaluate(e => [...e.querySelectorAll('.tab>span>span:not(:last-child)')].filter(x => new Set([...x.getClientRects()].map(r => Math.round(r.y))).size > 1).map(x => x.textContent)), `${level} : ${c}`).toEqual([])
   }
 })

@@ -23,8 +23,8 @@ export function split(out: string): Part[] {
 export function Output({ text }: { text: string }) {
   return <>{split(text).map((p, i) => typeof p === 'string' ? <Fragment key={i}>{p}</Fragment> : (
     <span key={i} className="tab">{p.map((r, j) => <span key={j}>{r.map((c, k) => <span key={k} className={c.trim().length > 20 ? 'long' : c.trim().length < 7 ? 'short' : undefined}>
-      {/* Sur écran étroit, « CrashLoopBackOff » et « deployment.apps/boutique » peuvent se couper entre deux mots. */}
-      {c.split(/(?<=[a-z])(?=[A-Z])|(?<=[a-z]\/)/).map((w, n) => <Fragment key={n}>{n > 0 && <wbr />}{w}</Fragment>)}
+      {/* Sur écran étroit, « CrashLoopBackOff », « deployment.apps/boutique » ou une adresse IP peuvent se couper entre deux parties. */}
+      {c.split(/(?<=[a-z])(?=[A-Z])|(?<=[a-z]\/|\d\.|=)/).map((w, n) => <Fragment key={n}>{n > 0 && <wbr />}{w}</Fragment>)}
     </span>)}</span>)}</span>
   ))}</>
 }
