@@ -1,0 +1,97 @@
+id: diagnostiquer
+title: Diagnostiquer
+concept: ImagePullBackOff, CrashLoopBackOff et Pending
+minutes: 8
+lab: Lab 07, Troubleshooting
+intro: Trois services sont en panne en même temps, pour trois raisons différentes.
+locks:
+  - { match: ' (set|rollout undo) .*\bpaiement\b', before: 4, says: 'Trouve d’abord la cause de la panne de paiement.' }
+  - { match: ' (set|rollout undo) .*\bstock\b', before: 7, says: 'Trouve d’abord la cause de la panne de stock.' }
+  - { match: ' (set|rollout undo) .*\brapport\b', before: 10, says: 'Trouve d’abord pourquoi rapport est en attente.' }
+chips: [get pods, 'describe pod {pod}', 'logs {pod}', describe nodes node-1]
+cluster:
+  seed: 42
+  warmup: 40
+  nodes: [{ name: node-1, cpu: 2000 }, { name: node-2, cpu: 2000 }]
+  images:
+    paiement:1.0: { logs: ['Démarrage terminé', 'POST /payer 200'] }
+    stock:1.0: { needsEnv: DB_URL, crashLogs: ['Démarrage de stock', 'FATAL : la variable DB_URL est absente', 'Arrêt, code 1'], logs: ['Démarrage terminé', 'Base connectée'] }
+    rapport:1.0: { logs: ['Démarrage terminé'] }
+  deployments:
+    - { name: paiement, image: 'paiement:1.O' }
+    - { name: stock, image: 'stock:1.0' }
+    - { name: rapport, image: 'rapport:1.0', cpu: 8000 }
+steps:
+  - kind: do
+    title: Fais le tri
+    text: Affiche l’état des pods. Chaque statut oriente vers une cause différente.
+    done: { saw: 'ImagePullBackOff' }
+    says: Trois statuts, trois pistes. Commence par paiement.
+    hints: ['commence toujours par la vue d’ensemble.', 'kubectl get pods']
+    solution: [kubectl get pods]
+  - kind: do
+    title: 'paiement : ImagePullBackOff'
+    text: Lis les événements du pod paiement.
+    done: { saw: 'Failed to pull image' }
+    says: Le conteneur n’a jamais démarré, donc il n’y a pas de journaux. La réponse est dans les événements.
+    hints: ['les événements d’un pod sont dans « describe ».', 'kubectl describe pod paiement']
+    solution: [kubectl describe pod paiement]
+  - kind: ask
+    title: Qu’est-ce qui bloque paiement ?
+    text: Lis bien le nom de l’image.
+    options: ['L’application plante au démarrage', 'Le nom de l’image est faux', 'Le nœud est en panne']
+    answer: 1
+    says: 'Oui. « 1.O » s’écrit avec la lettre O, au lieu du chiffre zéro.'
+    wrong: 'Non. Relis la ligne « Failed to pull image ».'
+  - kind: do
+    title: Répare paiement
+    text: 'La bonne image est paiement:1.0.'
+    done: { settled: paiement, image: { paiement: 'paiement:1.0' } }
+    says: paiement est prêt. Passe à stock.
+    hints: ['tu as déjà utilisé « set image » pour une mise à jour.', 'kubectl set image deployment/paiement paiement=paiement:1.0']
+    solution: ['kubectl set image deployment/paiement paiement=paiement:1.0']
+  - kind: do
+    title: 'stock : CrashLoopBackOff'
+    text: Le conteneur démarre puis s’arrête. Trouve ce qu’il écrit.
+    done: { saw: 'DB_URL est absente' }
+    says: L’application explique elle-même son arrêt.
+    hints: ['le conteneur a démarré, donc il a des journaux.', 'kubectl logs deployment/stock']
+    solution: [kubectl logs deployment/stock]
+  - kind: ask
+    title: Que manque-t-il à stock ?
+    text: Appuie-toi sur ses journaux.
+    options: ['Une variable d’environnement', 'De la puissance de calcul', 'Une image plus récente']
+    answer: 0
+    says: Exact. Il lui faut DB_URL.
+    wrong: Non. Relis la ligne FATAL.
+  - kind: do
+    title: Répare stock
+    text: 'Donne à stock la variable DB_URL, avec la valeur postgres://stock-db:5432.'
+    done: { settled: stock }
+    says: stock est prêt. Il reste rapport.
+    hints: ['« set env » ajoute une variable à un Deployment.', 'kubectl set env deployment/stock DB_URL=postgres://stock-db:5432']
+    solution: ['kubectl set env deployment/stock DB_URL=postgres://stock-db:5432']
+  - kind: do
+    title: 'rapport : Pending'
+    text: Ce pod n’a même pas de nœud. Trouve pourquoi.
+    done: { saw: 'FailedScheduling' }
+    says: Le scheduler dit pourquoi il ne trouve aucun nœud.
+    hints: ['personne n’a démarré ce pod. Cherche un événement du scheduler.', 'kubectl describe pod rapport']
+    solution: [kubectl describe pod rapport]
+  - kind: ask
+    title: Pourquoi rapport reste-t-il en attente ?
+    text: Chaque nœud offre 2 processeurs.
+    options: ['Son image est introuvable', 'Il demande plus de processeur qu’aucun nœud n’en a', 'Il attend que stock démarre']
+    answer: 1
+    says: Oui. Il réclame 8 processeurs, et un nœud n’en a que 2.
+    wrong: Non. Lis la raison donnée par FailedScheduling.
+  - kind: do
+    title: Répare rapport
+    text: L’équipe confirme que 500m suffisent. Réduis sa demande de processeur.
+    done: { settled: rapport }
+    says: Les trois services sont rétablis.
+    hints: ['« set resources » modifie les demandes d’un Deployment.', 'kubectl set resources deployment/rapport --requests=cpu=500m']
+    solution: [kubectl set resources deployment/rapport --requests=cpu=500m]
+explain:
+  question: Comment choisis-tu entre describe et logs selon le statut du pod ?
+  model: Si le conteneur n’a jamais démarré (Pending, ImagePullBackOff), il n’a rien écrit, et la cause est dans les événements de describe. S’il a démarré puis s’est arrêté (CrashLoopBackOff), la cause est le plus souvent dans ses journaux.

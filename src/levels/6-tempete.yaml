@@ -1,0 +1,66 @@
+id: tempete
+title: La tempête
+concept: Panne de nœud pendant un pic de charge
+minutes: 8
+lab: Lab 07, Troubleshooting
+intro: C’est le jour des soldes. La boutique tourne sur node-1 et node-2. node-3 sort de maintenance.
+locks:
+  - { match: ' uncordon (nodes?/)?node-3', before: 5, says: 'Trouve d’abord pourquoi le pod reste en attente.' }
+  - { match: ' set resources ', before: 99, says: 'Ici, la demande de chaque pod est fixée par l’équipe. Agis sur les nœuds et les réplicas.' }
+chips: [get nodes, get pods -o wide, 'describe pod {pod}', 'describe node {node}']
+cluster:
+  seed: 64
+  nodes: [{ name: node-1, cpu: 1500 }, { name: node-2, cpu: 1500 }, { name: node-3, cpu: 1500, unschedulable: true }]
+  images: { 'boutique:2.0': { logs: ['Boutique 2.0 prête', 'GET / 200'] } }
+  deployments: [{ name: boutique, image: 'boutique:2.0', replicas: 4, cpu: 500 }]
+  services: [{ name: boutique, selector: { app: boutique } }]
+  traffic: { service: boutique, rps: 400, perPod: 100 }
+steps:
+  - kind: predict
+    title: Un nœud va tomber en panne. Que deviendront ses pods ?
+    text: node-2 porte deux des quatre pods de la boutique.
+    options:
+      - { text: 'Ils seront recréés sur un autre nœud', after: 'Bien vu pour le principe : des pods de remplacement ont été créés.' }
+      - { text: 'Ils sont perdus, il faudra les recréer à la main', after: 'Personne n’a rien recréé à la main, et pourtant des remplaçants sont là.' }
+      - { text: 'Ils attendront le retour du nœud', after: 'Le cluster n’a pas attendu : il a créé des remplaçants.' }
+  - kind: do
+    title: La satisfaction s’effondre
+    text: Trouve ce qui ne va plus dans le cluster, puis attends les remplaçants.
+    enter: { failNode: node-2 }
+    done: { all: [{ saw: 'node-2 +NotReady' }, { saw: 'boutique-\S+ +0/1 +Pending' }] }
+    says: node-2 ne répond plus. Mais un des remplaçants reste en attente.
+    hints: ['commence par l’état des nœuds, puis reviens aux pods au bout de quelques secondes.', 'kubectl get nodes, puis kubectl get pods']
+    replay: true
+    solution: [kubectl get nodes, '@wait 9', kubectl get pods]
+  - kind: do
+    title: Interroge le pod en attente
+    text: Affiche la fiche du pod Pending et lis le message du scheduler.
+    done: { saw: 'FailedScheduling' }
+    says: Le scheduler détaille la raison pour chacun des trois nœuds.
+    hints: ['touche le pod en attente pour insérer son nom, puis utilise « describe ».', 'kubectl describe pod suivi du nom du pod en attente']
+    solution: [kubectl describe pod @pending]
+  - kind: ask
+    title: Pourquoi node-3 ne prend-il pas ce pod ?
+    text: Le message du scheduler parle de chaque nœud.
+    options: ['node-3 est plein', 'node-3 est fermé aux nouveaux pods', 'node-3 est en panne lui aussi', 'L’image n’existe pas sur node-3']
+    answer: 1
+    says: Exact. Il est resté « unschedulable » après la maintenance.
+    wrong: 'Non. Cherche « unschedulable » dans le message, ou affiche les nœuds.'
+  - kind: do
+    title: Rouvre node-3
+    text: Autorise de nouveau node-3 à recevoir des pods.
+    done: { schedulable: node-3, endpoints: { boutique: 4 } }
+    says: Le pod en attente est parti sur node-3, sans autre commande.
+    hints: ['fermer un nœud se dit « cordon ». Il existe une commande inverse.', 'kubectl uncordon node-3']
+    solution: [kubectl uncordon node-3]
+  - kind: do
+    title: Le pic de charge arrive
+    text: Le trafic monte à 600 requêtes par seconde. Un pod en traite 100. Ramène la satisfaction à 100 %.
+    enter: { rps: 600 }
+    done: { satisfaction: 100, endpoints: { boutique: 6 } }
+    says: La boutique tient la charge malgré un nœud en moins.
+    hints: ['calcule combien de pods il faut pour 600 requêtes par seconde.', 'kubectl scale deployment/boutique --replicas=6']
+    solution: [kubectl scale deployment/boutique --replicas=6]
+explain:
+  question: Qu’as-tu fait, et qu’a fait Kubernetes tout seul ?
+  model: Kubernetes a détecté la panne, créé des remplaçants et placé le pod en attente dès qu’un nœud s’est ouvert. Il ne pouvait pas deviner que node-3 était disponible, ni que l’état voulu de 4 pods ne suffisait plus. Ces deux décisions étaient les tiennes.

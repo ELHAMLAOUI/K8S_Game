@@ -1,0 +1,58 @@
+id: mettre-a-jour
+title: Mettre à jour
+concept: Rolling update et retour arrière
+minutes: 7
+lab: Lab 03, Rolling update
+intro: La version 2.0 de la boutique est prête. Des clients sont connectés, la mise à jour doit se faire sans coupure.
+chips: [get pods, get rs, rollout status deployment/boutique, rollout history deployment/boutique, 'logs {pod}']
+cluster:
+  seed: 31
+  nodes: [{ name: node-1 }, { name: node-2 }]
+  images:
+    boutique:1.0: { logs: ['Boutique 1.0 prête', 'GET / 200'] }
+    boutique:2.0: { logs: ['Boutique 2.0 prête', 'GET / 200'] }
+    boutique:2.1: { crash: true, crashLogs: ['Démarrage de la boutique 2.1', 'FATAL : fichier config.yml illisible, ligne 12', 'Arrêt, code 1'] }
+  deployments: [{ name: boutique, image: 'boutique:1.0', replicas: 3 }]
+  services: [{ name: boutique, selector: { app: boutique } }]
+  traffic: { service: boutique, rps: 300, perPod: 100 }
+steps:
+  - kind: do
+    title: Passe en version 2.0
+    text: 'Change l’image du Deployment boutique pour boutique:2.0, puis regarde les pods se remplacer.'
+    done: { settled: boutique, image: { boutique: 'boutique:2.0' } }
+    lock: { match: 'boutique:2\.1', says: 'La 2.1 viendra ensuite. Commence par la 2.0.' }
+    says: Les pods ont été remplacés un par un. La satisfaction des clients n’a pas bougé.
+    hints: ['« set image » change l’image d’un conteneur. Ici, le conteneur s’appelle boutique.', 'kubectl set image deployment/boutique boutique=boutique:2.0']
+    replay: true
+    solution: ['kubectl set image deployment/boutique boutique=boutique:2.0']
+  - kind: predict
+    title: La version 2.1 contient un bug. Que verront les clients si tu la déploies ?
+    text: L’équipe te demande de déployer boutique:2.1. Elle ne sait pas encore que l’application s’arrête au démarrage.
+    options:
+      - { text: 'Une panne totale', after: 'Tu prévoyais une panne, mais les clients n’ont rien vu.' }
+      - { text: 'Rien, les anciens pods restent', after: 'Bien vu : les anciens pods servent toujours les clients.' }
+      - { text: 'Une requête sur trois échoue', after: 'Tu prévoyais des échecs, mais un pod qui n’est pas prêt ne reçoit aucun trafic.' }
+  - kind: do
+    title: Déploie la 2.1
+    text: 'Change l’image pour boutique:2.1 et affiche les pods jusqu’à voir le problème.'
+    done: { image: { boutique: 'boutique:2.1' }, saw: 'boutique-\S+ +0/1 +(Error|CrashLoopBackOff|Running +[1-9])|FATAL|Back-off restarting' }
+    says: Le déploiement s’est arrêté de lui-même au premier pod en échec.
+    hints: ['la même commande que pour la 2.0. Laisse ensuite quelques secondes au pod, puis « get pods ».', 'kubectl set image deployment/boutique boutique=boutique:2.1, puis kubectl get pods']
+    solution: ['kubectl set image deployment/boutique boutique=boutique:2.1', '@wait 6', kubectl get pods]
+  - kind: ask
+    title: Pourquoi le déploiement n’avance-t-il plus ?
+    text: Regarde l’état du nouveau pod et ceux des anciens.
+    options: ['Le nouveau pod n’est pas prêt, donc aucun ancien n’est retiré', 'Le cluster manque de place', 'Il faut confirmer chaque pod à la main', 'Le Service bloque la mise à jour']
+    answer: 0
+    says: Exact. Un ancien pod n’est retiré que lorsqu’un nouveau est prêt.
+    wrong: Non. Regarde la colonne READY du pod le plus récent.
+  - kind: do
+    title: Reviens en arrière
+    text: Annule la mise à jour pour retrouver la version 2.0. « rollout history » montre les versions passées, et « rollout undo » accepte --to-revision.
+    done: { settled: boutique, image: { boutique: 'boutique:2.0' } }
+    says: La 2.0 est de retour. L’équipe peut corriger la 2.1 sans pression.
+    hints: ['la famille de commandes « rollout » sait annuler.', 'kubectl rollout undo deployment/boutique']
+    solution: [kubectl rollout undo deployment/boutique]
+explain:
+  question: Pourquoi les clients n’ont-ils rien vu ?
+  model: Le Deployment crée un second ReplicaSet et remplace les pods petit à petit. Un ancien pod ne part que lorsqu’un nouveau est prêt. Le pod 2.1 n’étant jamais prêt, les trois pods 2.0 sont restés en service. « rollout undo » a remis l’ancien modèle.

@@ -1,0 +1,71 @@
+id: exposer
+title: Exposer
+concept: Service, labels et selector
+minutes: 7
+lab: Lab 04, Service
+intro: Le service catalogue doit ouvrir ce matin. Tu pars de zéro.
+locks:
+  - { match: ' (set selector|delete|expose) .*\b(service|svc|services|deployment|deploy|deployments)(\.apps)?[ /]boutique\b', before: 7, says: 'Garde cette réparation pour la dernière étape : comprends d’abord la panne.' }
+chips: [get pods, get svc, get endpoints, 'describe svc boutique', get pods --show-labels]
+cluster:
+  seed: 23
+  nodes: [{ name: node-1 }, { name: node-2 }]
+  images:
+    boutique:1.0: { logs: ['Démarrage terminé', 'En attente de requêtes…'] }
+    catalogue:1.0: { logs: ['Démarrage terminé', '1 204 produits chargés'] }
+  deployments: [{ name: boutique, image: 'boutique:1.0', replicas: 3 }]
+  services: [{ name: boutique, selector: { app: boutik } }]
+  traffic: { service: boutique, rps: 300, perPod: 100 }
+steps:
+  - kind: do
+    title: Déploie catalogue
+    text: Crée un Deployment nommé catalogue avec l’image catalogue:1.0.
+    done: { settled: catalogue, image: { catalogue: 'catalogue:1.0' } }
+    says: Le pod catalogue est prêt.
+    hints: ['« create deployment » demande un nom et une image.', 'kubectl create deployment catalogue --image=catalogue:1.0']
+    solution: [kubectl create deployment catalogue --image=catalogue:1.0]
+  - kind: predict
+    title: Les autres pods ont-ils une adresse stable pour joindre catalogue ?
+    text: Le pod tourne, mais un pod peut être remplacé à tout moment.
+    options:
+      - { text: 'Oui, le nom du pod suffit', after: 'Le nom et l’adresse d’un pod changent à chaque remplacement.' }
+      - { text: 'Non, il manque un objet devant les pods', after: 'Bien vu : il manquait un Service.' }
+      - { text: 'Oui, l’adresse du nœud suffit', after: 'Le pod peut changer de nœud, donc son adresse aussi.' }
+  - kind: do
+    title: Donne-lui une adresse
+    text: Expose le Deployment catalogue sur le port 80.
+    done: { endpoints: { catalogue: 1 } }
+    says: Le Service catalogue a une adresse stable et un pod derrière lui.
+    hints: ['« expose » crée un Service à partir d’un Deployment.', 'kubectl expose deployment catalogue --port=80']
+    solution: [kubectl expose deployment catalogue --port=80]
+  - kind: do
+    title: La boutique ne répond plus
+    text: Ses 3 pods sont prêts, et pourtant les clients partent. Compare les points d’accès des deux Services.
+    done: { saw: '(^boutique +<none>|Name: +boutique\n[\s\S]*Endpoints: +<none>)' }
+    says: Le Service boutique existe, mais il n’a aucun pod derrière lui.
+    hints: ['un Service garde la liste de ses pods dans ses « endpoints ».', 'kubectl get endpoints']
+    solution: [kubectl get endpoints]
+  - kind: do
+    title: Compare les étiquettes
+    text: Affiche ce que cherche le Service, puis les labels des pods.
+    done: { all: [{ saw: 'app=boutik\b' }, { saw: 'app=boutique,pod-template-hash' }] }
+    says: Tu as les deux informations sous les yeux.
+    hints: ['le Service affiche son « Selector » dans describe. Les pods affichent leurs labels avec --show-labels.', 'kubectl describe svc boutique, puis kubectl get pods --show-labels']
+    solution: [kubectl describe svc boutique, kubectl get pods --show-labels]
+  - kind: ask
+    title: Pourquoi n’a-t-il aucun pod ?
+    text: Compare lettre par lettre.
+    options: [Le port est faux, Les pods ne sont pas prêts, Son selector ne correspond pas aux labels des pods, Il manque un deuxième Service]
+    answer: 2
+    says: Oui. Le Service cherche app=boutik, les pods portent app=boutique.
+    wrong: Non. Compare le Selector du Service aux labels des pods.
+  - kind: do
+    title: Rétablis la boutique
+    text: Corrige le Service pour que les clients reviennent.
+    done: { endpoints: { boutique: 3 }, satisfaction: 95 }
+    says: Le trafic repasse. Aucun pod n’a été touché.
+    hints: ['« set selector » change ce que cherche un Service.', 'kubectl set selector service boutique app=boutique']
+    solution: [kubectl set selector service boutique app=boutique]
+explain:
+  question: Comment un Service trouve-t-il ses pods ?
+  model: Un Service ne connaît aucun pod par son nom. Il cherche en permanence les pods prêts dont les labels correspondent à son selector. Si un pod est remplacé, le nouveau porte les mêmes labels et prend la place de l’ancien.

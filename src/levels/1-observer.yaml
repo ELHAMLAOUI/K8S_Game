@@ -1,0 +1,67 @@
+id: observer
+title: Observer
+concept: get, describe et logs
+minutes: 5
+lab: Lab 01, Pod
+intro: Tu prends ton astreinte. Un client signale que son panier ne s’ouvre plus.
+locks:
+  - { match: ' (set|rollout undo) .*panier', before: 99, says: 'Ici, tu observes. La réparation revient à l’équipe base de données.' }
+chips: [get pods, 'describe pod {pod}', 'logs {pod}']
+cluster:
+  seed: 11
+  warmup: 45
+  nodes: [{ name: node-1 }, { name: node-2 }]
+  images:
+    boutique:1.0: { logs: ['Démarrage terminé', 'GET / 200', 'GET /produits 200'] }
+    paiement:1.0: { logs: ['Démarrage terminé', 'POST /payer 200'] }
+    panier:1.3: { crash: true, crashLogs: ['Démarrage de panier 1.3', 'Connexion à panier-db:5432…', 'FATAL : connexion refusée par panier-db:5432', 'Arrêt, code 1'] }
+  deployments:
+    - { name: boutique, image: 'boutique:1.0', replicas: 2 }
+    - { name: paiement, image: 'paiement:1.0' }
+    - { name: panier, image: 'panier:1.3' }
+steps:
+  - kind: do
+    title: Fais l’inventaire
+    text: Affiche tous les pods et leur état.
+    done: { saw: '^NAME +READY +STATUS' }
+    says: Voilà la vue d’ensemble. Compare les colonnes READY, STATUS et RESTARTS.
+    hints: ['la commande qui liste des objets est « kubectl get ».', 'kubectl get pods']
+    solution: [kubectl get pods]
+  - kind: ask
+    title: Quel service est en panne ?
+    text: Appuie-toi sur le tableau que tu viens d’afficher.
+    options: [boutique, paiement, panier]
+    answer: 2
+    says: Oui. Son pod n’est jamais prêt et son compteur RESTARTS augmente.
+    wrong: Non. Cherche le pod dont READY vaut 0/1.
+  - kind: do
+    title: Ouvre la fiche du pod
+    text: Affiche le détail du pod panier et lis ses événements.
+    done: { saw: 'Name: +panier-[\s\S]*Events:' }
+    says: Les événements viennent du cluster. Ils disent que le conteneur redémarre en boucle, mais pas pourquoi.
+    hints: ['« describe » donne la fiche d’un objet et ses événements.', 'kubectl describe pod suivi du nom du pod panier. Touche le pod à l’écran pour insérer son nom.']
+    solution: [kubectl describe pod panier]
+  - kind: do
+    title: Écoute l’application
+    text: Affiche ce que l’application panier a écrit avant de s’arrêter.
+    done: { saw: 'FATAL' }
+    says: Cette fois, c’est l’application qui parle.
+    hints: ['l’application écrit dans ses journaux.', 'kubectl logs deployment/panier']
+    solution: [kubectl logs deployment/panier]
+  - kind: ask
+    title: Quelle est la cause ?
+    text: Choisis l’explication que montrent les journaux.
+    options: [L’image du conteneur est introuvable, La base panier-db refuse la connexion, Le nœud n’a plus de place, Le pod a été supprimé par erreur]
+    answer: 1
+    says: Exact. La panne vient d’une dépendance. Il reste à transmettre un état complet.
+    wrong: Non. Relis la ligne FATAL dans les journaux.
+  - kind: do
+    title: Localise le pod
+    text: L’équipe base de données veut savoir sur quel nœud tourne panier. Affiche-le.
+    done: { any: [{ ran: '^get (pods?|po)\b.*(-o ?|--output[= ])wide' }, { ran: '^describe (pods?|po)[ /]panier' }] }
+    says: Diagnostic transmis. L’équipe base de données prend le relais.
+    hints: ['« get » accepte un format de sortie plus large.', 'kubectl get pods -o wide']
+    solution: [kubectl get pods -o wide]
+explain:
+  question: Quand utilises-tu get, describe et logs ?
+  model: « get » donne l’état général et montre où regarder. « describe » donne la fiche d’un objet et ce que le cluster lui a fait, dans ses événements. « logs » montre ce que l’application a écrit. On va du plus large au plus précis.

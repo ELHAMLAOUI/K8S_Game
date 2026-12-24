@@ -1,0 +1,71 @@
+import { expect, test } from '@playwright/test'
+import { finish, LEVELS, open, playStep, type } from './jouer'
+
+for (const l of LEVELS) test(`niveau ${l.id} : du début au bilan`, async ({ page }) => {
+  const errors = await open(page, l.id)
+  await finish(page, l)
+  await expect(page.getByText('100 / 100')).toBeVisible()
+  expect(errors).toEqual([])
+})
+
+test('enchaîner deux niveaux depuis le menu, puis retrouver ses scores après rechargement', async ({ page }) => {
+  await open(page)
+  await page.getByRole('button', { name: 'Jouer : Observer' }).click()
+  await finish(page, LEVELS[0]!)
+  await page.getByRole('button', { name: 'Niveau suivant : L’état voulu' }).click()
+  await expect(page).toHaveURL(/#etat-voulu$/)
+  await finish(page, LEVELS[1]!)
+  await page.getByRole('button', { name: 'Niveaux', exact: true }).click()
+  await page.reload()
+  await expect(page.getByText('100 / 100')).toHaveCount(2)
+  await expect(page.getByRole('button', { name: 'Jouer : Exposer' })).toBeVisible()
+})
+
+test('jouable entièrement au clavier', async ({ page }) => {
+  await open(page, 'etat-voulu')
+  const reach = async (name: string | RegExp) => { for (let i = 0; i < 40; i++) { await page.keyboard.press('Tab'); if (await page.getByRole('button', { name }).first().evaluate(e => e === document.activeElement)) return } throw new Error(`inaccessible : ${name}`) }
+  await reach('Il restera 2 pods'); await page.keyboard.press('Enter')
+  await expect(page.getByRole('heading', { name: 'Supprime un pod' })).toBeVisible()
+  await page.evaluate(() => (document.activeElement as HTMLElement)?.blur())
+  await reach(/Insérer le nom du pod/); await page.keyboard.press('Enter')
+  await expect(page.getByRole('textbox')).toHaveValue(/describe pod boutique-/)
+  await reach('delete pod'); await page.keyboard.press('Enter')
+  await page.getByRole('textbox').focus(); await page.keyboard.press('Enter')
+  await expect(page.getByRole('heading', { name: 'Enquête sur un pod' })).toBeVisible()
+})
+
+test('recommencer remet le niveau à zéro', async ({ page }) => {
+  await open(page, 'observer')
+  await playStep(page, LEVELS[0]!, 0)
+  await page.getByRole('button', { name: 'Recommencer' }).click()
+  await expect(page.getByText('Étape 1 sur')).toBeVisible()
+})
+
+test('rythme réel : la renaissance du pod prend le temps d’être vue', async ({ page }) => {
+  await open(page, 'etat-voulu', 700)
+  await playStep(page, LEVELS[1]!, 0)
+  const t = Date.now()
+  await playStep(page, LEVELS[1]!, 1)
+  await expect(page.locator('.pod.end')).toBeVisible()
+  await expect(page.locator('.pod.wait')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Enquête sur un pod' })).toBeVisible({ timeout: 15_000 })
+  expect(Date.now() - t).toBeGreaterThan(2500)
+  expect(Date.now() - t).toBeLessThan(9000)
+})
+
+test('bouton retour du navigateur : la page ne se casse pas', async ({ page }) => {
+  const errors = await open(page)
+  await page.evaluate(() => { location.hash = '#exposer' })
+  await expect(page.getByRole('heading', { level: 1, name: 'Exposer' })).toBeVisible()
+  await page.goBack()
+  await expect(page.getByRole('heading', { level: 1, name: 'Astreinte' })).toBeVisible()
+  expect(errors).toEqual([])
+})
+
+test('beaucoup de pods et de commandes ne déforment pas la page', async ({ page }) => {
+  await open(page, 'exposer')
+  await type(page, 'kubectl scale deploy/boutique --replicas=8')
+  for (let i = 0; i < 15; i++) await type(page, 'kubectl get pods -o wide --show-labels')
+  await expect(page.locator('.world .pod.ok')).toHaveCount(8)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
+})

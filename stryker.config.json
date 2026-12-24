@@ -1,0 +1,27 @@
+{
+  "testRunner": "vitest",
+  "mutate": [
+    "src/engine/cluster.ts",
+    "src/game/session.ts"
+  ],
+  "reporters": [
+    "clear-text",
+    "html"
+  ],
+  "coverageAnalysis": "perTest",
+  "concurrency": 2,
+  "vitest": {
+    "configFile": "vitest.mutation.config.ts"
+  },
+  "thresholds": {
+    "high": 85,
+    "low": 75,
+    "break": 70
+  },
+  "mutator": {
+    "excludedMutations": [
+      "StringLiteral"
+    ]
+  },
+  "timeoutMS": 2000
+}

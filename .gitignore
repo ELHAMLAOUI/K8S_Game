@@ -1,0 +1,8 @@
+node_modules
+dist
+dist-page
+coverage
+reports
+test-results
+playwright-report
+.stryker-tmp
