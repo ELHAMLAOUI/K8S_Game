@@ -1,6 +1,7 @@
 import { Cluster } from '../engine/cluster'
-import { run, tokenize } from '../engine/kubectl'
+import { run, tokenize, type Result } from '../engine/kubectl'
 import type { KEvent, View } from '../engine/types'
+import { t } from '../i18n'
 import type { Cond, Level, Step } from './level'
 
 export type Action = ['cmd', string] | ['choose', number] | ['hint'] | ['why', string]
@@ -10,6 +11,8 @@ export interface Frame { view: View; events: KEvent[] }
 export interface LogEntry { id: number; cmd: string; out: string; ok: boolean }
 
 export const SCORE = { solve: 60, diagnose: 40, hint: 10 }
+
+export const clean = (line: string) => line.trim().replace(/\s+/g, ' ')
 
 /** Règles du jeu, sans aucune dépendance à l'écran. */
 export class Session {
@@ -32,8 +35,8 @@ export class Session {
   private saw: string[] = []
   private lastEvent = 0
 
-  constructor(readonly level: Level) {
-    this.cluster = new Cluster(level.cluster)
+  constructor(readonly level: Level, cluster = new Cluster(level.cluster)) {
+    this.cluster = cluster
     this.known = new Set(level.hideChain ? [] : ['deployment', 'replicaset'])
     this.message = level.intro
     this.enter()
@@ -54,12 +57,21 @@ export class Session {
   get score() { return Math.max(0, (this.won ? SCORE.solve : 0) + this.diagnosis - this.hints * SCORE.hint) }
 
   submit(line: string) {
-    const cmd = line.trim().replace(/\s+/g, ' ')
+    const cmd = clean(line)
     if (!cmd || this.step?.kind === 'predict') return
+    this.complete(cmd, this.refuse(cmd) ?? run(this.cluster, cmd))
+  }
+
+  /** Refus du jeu, avant toute exécution. */
+  refuse(cmd: string): Result | null {
+    const why = this.guard(cmd)
+    return why ? { out: `[${t('jeu', 'game')}] ${why}`, ok: false, game: true } : null
+  }
+
+  /** Enregistre une commande exécutée et sa sortie, puis vérifie l'étape. */
+  complete(cmd: string, r: Result) {
     this.record(['cmd', cmd])
     const s = this.step
-    const guard = this.guard(cmd)
-    const r = guard ? { out: `[jeu] ${guard}`, ok: false } : run(this.cluster, cmd)
     this.log.push({ id: this.actions.length, cmd, out: r.out, ok: r.ok })
     if (this.log.length > 40) this.log.shift()
     if (r.ok) this.ran.push(cmd.replace(/^k(ubectl)? /, ''))
@@ -76,7 +88,7 @@ export class Session {
     const early = this.level.locks?.find(l => this.index + 1 < l.before && new RegExp(l.match).test(cmd))
     if (early) return early.says
     const names = this.level.cluster.deployments?.map(d => d.name) ?? []
-    if (/ delete (deploy\w*(\.apps)?)[ /]/.test(cmd) && names.some(n => cmd.split(/[ /]/).includes(n))) return 'Cette mission a besoin de ce Deployment : garde-le.'
+    if (/ delete (deploy\w*(\.apps)?)[ /]/.test(cmd) && names.some(n => cmd.split(/[ /]/).includes(n))) return t('Cette mission a besoin de ce Deployment : garde-le.', 'This mission needs that Deployment: keep it.')
     return null
   }
 
@@ -87,7 +99,7 @@ export class Session {
     if (s.kind === 'predict') {
       this.prediction = s.options[i]
       this.predictions.push(s.options[i].text)
-      this.next('C’est noté. Vérifie maintenant dans le terminal.')
+      this.next(t('C’est noté. Vérifie-le maintenant dans le terminal.', 'Noted. Now check it in the terminal.'))
     } else if (i === s.answer) {
       this.misses.push(this.wrong.size)
       this.next(s.says)
@@ -101,7 +113,7 @@ export class Session {
     const s = this.step
     if (s?.kind !== 'do' || !this.hintsLeft) return
     this.record(['hint'])
-    this.message = `Indice : ${s.hints[this.stepHints]}`
+    this.message = `${t('Indice :', 'Hint:')} ${s.hints[this.stepHints]}`
     this.stepHints++
     this.hints++
   }
@@ -171,10 +183,10 @@ export class Session {
 
   report() {
     return [
-      `Astreinte, ${this.level.title} : ${this.score}/100`,
-      ...(this.predictions.length ? [`Prédiction : ${this.predictions.join(' / ')}`] : []),
-      `Indices utilisés : ${this.hints}`,
-      `Erreurs de diagnostic : ${this.misses.reduce((a, b) => a + b, 0)}`,
+      `Astreinte, ${this.level.title}${t(' :', ':')} ${this.score}/100`,
+      ...(this.predictions.length ? [`${t('Prédiction :', 'Prediction:')} ${this.predictions.join(' / ')}`] : []),
+      `${t('Indices utilisés :', 'Hints used:')} ${this.hints}`,
+      `${t('Erreurs de diagnostic :', 'Diagnosis mistakes:')} ${this.misses.reduce((a, b) => a + b, 0)}`,
       `${this.level.explain.question} ${this.why}`,
     ].join('\n')
   }

@@ -1,0 +1,39 @@
+title: Observe
+concept: get, describe and logs
+intro: You are now on call. A customer reports that their basket (panier) no longer opens.
+locks: [{ says: "Here, you only observe. The database team will do the repair." }]
+cluster:
+  images:
+    boutique:1.0: { logs: [Startup complete, GET / 200, GET /products 200] }
+    paiement:1.0: { logs: [Startup complete, POST /pay 200] }
+    panier:1.3: { crashLogs: [Starting panier 1.3, 'Connecting to panier-db:5432...', 'FATAL: connection refused by panier-db:5432', 'Exiting, code 1'] }
+steps:
+  - title: Take stock
+    text: List all the pods and their state.
+    says: That is the big picture. Compare the READY, STATUS and RESTARTS columns.
+    hints: ['the command that lists objects is "kubectl get".', kubectl get pods]
+  - title: Which service is down?
+    text: Use the table you just displayed.
+    options: [boutique, paiement, panier]
+    says: Yes. Its pod is never ready and its RESTARTS counter keeps rising.
+    wrong: No. Look for the pod whose READY value is 0/1.
+  - title: Open the pod's details
+    text: Display the details of the panier pod and read its events.
+    says: Events come from the cluster. They say the container keeps restarting, but not why.
+    hints: ['"describe" shows the details of an object and its events.', 'kubectl describe pod followed by the name of the panier pod. Tap the pod on screen to insert its name.']
+  - title: Listen to the application
+    text: Display what the panier application wrote before it stopped.
+    says: This time, the application itself is speaking.
+    hints: [the application writes to its logs., kubectl logs deployment/panier]
+  - title: What is the cause?
+    text: Pick the explanation the logs support.
+    options: [The container image cannot be found, The panier-db database refuses the connection, The node has run out of room, The pod was deleted by mistake]
+    says: Correct. The failure comes from a dependency. All that is left is to hand over a full report.
+    wrong: No. Read the FATAL line in the logs again.
+  - title: Locate the pod
+    text: The database team wants to know which node panier runs on. Display it.
+    says: Diagnosis handed over. The database team takes it from here.
+    hints: ['"get" accepts a wider output format.', kubectl get pods -o wide]
+explain:
+  question: When do you use get, describe and logs?
+  model: '"get" gives the overall state and shows where to look. "describe" shows the details of one object and, in its events, what the cluster did to it. "logs" shows what the application wrote. You go from the broadest view to the most precise.'

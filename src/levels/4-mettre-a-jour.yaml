@@ -3,7 +3,7 @@ title: Mettre à jour
 concept: Rolling update et retour arrière
 minutes: 7
 lab: Lab 03, Rolling update
-intro: La version 2.0 de la boutique est prête. Des clients sont connectés, la mise à jour doit se faire sans coupure.
+intro: 'La version 2.0 de la boutique est prête. Des clients sont connectés : la mise à jour doit se faire sans coupure.'
 chips: [get pods, get rs, rollout status deployment/boutique, rollout history deployment/boutique, 'logs {pod}']
 cluster:
   seed: 31
@@ -18,7 +18,7 @@ cluster:
 steps:
   - kind: do
     title: Passe en version 2.0
-    text: 'Change l’image du Deployment boutique pour boutique:2.0, puis regarde les pods se remplacer.'
+    text: 'Remplace l’image du Deployment boutique par boutique:2.0, puis observe le remplacement des pods.'
     done: { settled: boutique, image: { boutique: 'boutique:2.0' } }
     lock: { match: 'boutique:2\.1', says: 'La 2.1 viendra ensuite. Commence par la 2.0.' }
     says: Les pods ont été remplacés un par un. La satisfaction des clients n’a pas bougé.
@@ -29,15 +29,15 @@ steps:
     title: La version 2.1 contient un bug. Que verront les clients si tu la déploies ?
     text: L’équipe te demande de déployer boutique:2.1. Elle ne sait pas encore que l’application s’arrête au démarrage.
     options:
-      - { text: 'Une panne totale', after: 'Tu prévoyais une panne, mais les clients n’ont rien vu.' }
-      - { text: 'Rien, les anciens pods restent', after: 'Bien vu : les anciens pods servent toujours les clients.' }
+      - { text: 'Une coupure totale', after: 'Tu prévoyais une coupure, mais les clients n’ont rien vu.' }
+      - { text: 'Rien, car les anciens pods restent en service', after: 'Bien vu : les anciens pods servent toujours les clients.' }
       - { text: 'Une requête sur trois échoue', after: 'Tu prévoyais des échecs, mais un pod qui n’est pas prêt ne reçoit aucun trafic.' }
   - kind: do
     title: Déploie la 2.1
-    text: 'Change l’image pour boutique:2.1 et affiche les pods jusqu’à voir le problème.'
+    text: 'Remplace l’image par boutique:2.1 et affiche les pods jusqu’à voir le problème.'
     done: { image: { boutique: 'boutique:2.1' }, saw: 'boutique-\S+ +0/1 +(Error|CrashLoopBackOff|Running +[1-9])|FATAL|Back-off restarting' }
     says: Le déploiement s’est arrêté de lui-même au premier pod en échec.
-    hints: ['la même commande que pour la 2.0. Laisse ensuite quelques secondes au pod, puis « get pods ».', 'kubectl set image deployment/boutique boutique=boutique:2.1, puis kubectl get pods']
+    hints: ['c’est la même commande que pour la 2.0. Laisse ensuite quelques secondes au pod, puis « get pods ».', 'kubectl set image deployment/boutique boutique=boutique:2.1, puis kubectl get pods']
     solution: ['kubectl set image deployment/boutique boutique=boutique:2.1', '@wait 6', kubectl get pods]
   - kind: ask
     title: Pourquoi le déploiement n’avance-t-il plus ?

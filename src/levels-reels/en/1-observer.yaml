@@ -1,0 +1,34 @@
+title: Observe a real cluster
+concept: get, describe and logs
+intro: These pods run on your cluster. A customer reports that their basket (panier) no longer opens.
+locks: [{ says: "Here, you only observe. The database team will do the repair." }]
+steps:
+  - title: Take stock
+    text: List all the pods and their state. The first download of the images can take a minute.
+    says: That is the big picture. Compare the READY, STATUS and RESTARTS columns.
+    hints: ['the command that lists objects is "kubectl get". Run it again while pods are starting.', kubectl get pods]
+  - title: Which service is down?
+    text: Use the table you just displayed.
+    options: [boutique, panier, Both]
+    says: Yes. Its pod is never ready and its RESTARTS counter keeps rising.
+    wrong: No. Look for the pod whose READY value is 0/1.
+  - title: Open the pod's details
+    text: Display the details of the panier pod using its full name, and read its events at the very bottom.
+    says: Events come from the cluster. They say the container keeps restarting, but not why.
+    hints: ['"describe" shows the details of an object and its events.', 'kubectl describe pod followed by the full name of the panier pod. With only the start of a name, the real kubectl does not show events. Tap the pod on screen to insert its name.']
+  - title: Listen to the application
+    text: Display what the panier application wrote before it stopped.
+    says: This time, the application itself is speaking.
+    hints: [the application writes to its logs., kubectl logs deployment/panier]
+  - title: What is the cause?
+    text: Pick the explanation the logs support.
+    options: [The container image cannot be found, The panier-db database refuses the connection, The node has run out of room, The pod was deleted by mistake]
+    says: Correct. The failure comes from a dependency. All that is left is to hand over a full report.
+    wrong: No. Read the FATAL line in the logs again.
+  - title: Locate the pod
+    text: The database team wants to know which node panier runs on. Display it.
+    says: Diagnosis handed over. The database team takes it from here.
+    hints: ['"get" accepts a wider output format.', kubectl get pods -o wide]
+explain:
+  question: What differences did you notice compared with the simulator?
+  model: The commands and the method are the same. On a real cluster, outputs are longer, images have to be downloaded, and the wait between two restarts doubles after each failure, up to five minutes.

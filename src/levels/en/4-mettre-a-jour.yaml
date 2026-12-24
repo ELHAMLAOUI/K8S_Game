@@ -1,0 +1,36 @@
+title: Update
+concept: Rolling update and rollback
+intro: Version 2.0 of the shop is ready. Customers are connected, so the update must cause no interruption.
+cluster:
+  images:
+    boutique:1.0: { logs: [Shop 1.0 ready, GET / 200] }
+    boutique:2.0: { logs: [Shop 2.0 ready, GET / 200] }
+    boutique:2.1: { crashLogs: [Starting shop 2.1, 'FATAL: cannot read config.yml, line 12', 'Exiting, code 1'] }
+steps:
+  - title: Move to version 2.0
+    text: 'Change the image of the boutique Deployment to boutique:2.0, then watch the pods being replaced.'
+    lock: { says: Version 2.1 comes later. Start with 2.0. }
+    says: The pods were replaced one by one. Customer satisfaction did not move.
+    hints: ['"set image" changes the image of a container. Here, the container is named boutique.', 'kubectl set image deployment/boutique boutique=boutique:2.0']
+  - title: Version 2.1 contains a bug. What will customers see if you deploy it?
+    text: The team asks you to deploy boutique:2.1. They do not know yet that the application stops at startup.
+    options:
+      - { text: A complete outage, after: 'You expected an outage, but customers saw nothing.' }
+      - { text: 'Nothing, the old pods stay', after: 'Well spotted: the old pods are still serving customers.' }
+      - { text: One request in three fails, after: 'You expected failures, but a pod that is not ready receives no traffic.' }
+  - title: Deploy 2.1
+    text: 'Change the image to boutique:2.1 and list the pods until you see the problem.'
+    says: The rollout stopped by itself at the first failing pod.
+    hints: ['the same command as for 2.0. Then give the pod a few seconds and run "get pods".', 'kubectl set image deployment/boutique boutique=boutique:2.1, then kubectl get pods']
+  - title: Why is the rollout stuck?
+    text: Look at the state of the new pod and of the old ones.
+    options: ['The new pod is not ready, so no old pod is removed', The cluster has run out of room, Each pod must be confirmed by hand, The Service is blocking the update]
+    says: Correct. An old pod is only removed once a new one is ready.
+    wrong: No. Look at the READY column of the newest pod.
+  - title: Roll back
+    text: Undo the update to return to version 2.0. "rollout history" shows past versions, and "rollout undo" accepts --to-revision.
+    says: Version 2.0 is back. The team can fix 2.1 without pressure.
+    hints: ['the "rollout" family of commands knows how to undo.', kubectl rollout undo deployment/boutique]
+explain:
+  question: Why did customers see nothing?
+  model: The Deployment creates a second ReplicaSet and replaces the pods little by little. An old pod only leaves once a new one is ready. Since the 2.1 pod was never ready, the three 2.0 pods stayed in service. "rollout undo" restored the previous template.

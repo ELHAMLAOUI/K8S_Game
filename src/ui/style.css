@@ -65,3 +65,14 @@ textarea{width:100%;min-height:96px;padding:10px;border:1.5px solid var(--line);
  .top{padding:0 28px 18px}.ships{gap:24px;padding:0 28px 16px}.replay .scene{padding-top:4px}
  .menu{grid-template:1fr auto auto/1fr 1.1fr;min-height:100vh}.art{align-self:end}.hero{align-self:center}.levels,.foot{grid-column:1/-1}.levels{grid-template-columns:repeat(3,1fr)}.foot{align-self:stretch}
 }
+
+.stars{display:block;letter-spacing:2px;color:light-dark(#b83a14,#ff9a78);text-align:right}
+.modes{background:var(--sea);padding:0 max(16px,4vw) 20px;display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}
+.modes button{display:grid;align-content:start;gap:4px;text-align:left;padding:14px;border:0;border-top:6px solid #e4572e}.modes strong{font:700 24px/1.1 var(--cond)}.modes span{font-size:15px}.modes em{font-style:normal;font-size:15px;font-weight:600;color:var(--soft)}
+.clock{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:8px}.clock h2{font-size:40px;font-variant-numeric:tabular-nums}
+.apps{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:8px}.apps li{background:var(--card);border-radius:6px;padding:3px 10px;font-size:15px;font-weight:600}.apps .ko{background:#a3261c;color:#fff}
+.faults{list-style:none;margin:8px 0 14px;padding:0;display:grid;gap:12px}.faults b,.faults span,.faults code{display:block}.faults b{font-weight:600}.faults code{font:400 13px/1.5 var(--mono);overflow-wrap:anywhere;color:var(--act)}.debrief .faults+.row{margin-top:4px}
+.real{padding:0 max(16px,4vw) 32px;display:grid;grid-template-columns:minmax(0,1fr);gap:14px;max-width:1000px;margin:auto}.real .levels{padding:0;background:none}.status:empty{display:none}.status{font-size:20px;font-weight:600}
+.guide ol{padding-left:22px;display:grid;gap:10px;margin:14px 0}.guide pre{margin:6px 0 0;padding:10px 12px;border-radius:8px;background:var(--sea);color:#fff;font:400 13px/1.6 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere}.guide .main{margin-top:12px}
+@media(min-width:900px){.modes{grid-column:1/-1;grid-template-columns:repeat(3,1fr)}.menu{grid-template-rows:1fr auto auto auto}}
+.lang{display:flex;gap:6px;margin-bottom:18px}.lang button{padding:6px 12px;font-size:15px}.lang [aria-pressed=true]{background:var(--act);color:var(--on);border-color:var(--act);font-weight:600}

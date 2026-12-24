@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { View } from '../engine/types'
-import type { Session } from '../game/session'
+import { t } from '../i18n'
+import type { LogEntry } from '../game/session'
 
 /** Remplace {pod} et {node} par l'objet le plus utile à inspecter : d'abord un objet en panne. */
 export function fillChip(chip: string, view: View) {
@@ -16,20 +17,31 @@ export function insertPod(line: string, name: string, pods: string[]) {
   return [...words, name].join(' ')
 }
 
-interface Props { session: Session; view: View; line: string; setLine(s: string): void; submit(s: string): void; hint(): void }
-export function Terminal({ session, view, line, setLine, submit, hint }: Props) {
+/** blocked : raison pour laquelle aucune commande n'est acceptée, ou texte vide. hint : absent s'il n'y a plus d'indice. */
+interface Props { log: LogEntry[]; chips: string[]; blocked: string; view: View; line: string; setLine(s: string): void; submit(s: string): void; hint?: () => void }
+export function Terminal({ log, chips, blocked, view, line, setLine, submit, hint }: Props) {
   const [error, setError] = useState('')
   const [cursor, setCursor] = useState<number | null>(null)
   const out = useRef<HTMLDivElement>(null)
-  const last = session.log.at(-1)?.id
+  const input = useRef<HTMLInputElement>(null)
+  const last = log.at(-1)?.id
   useEffect(() => { if (out.current) out.current.scrollTop = out.current.scrollHeight }, [last])
-  const cmds = session.log.map(l => l.cmd)
-  const blocked = session.step?.kind === 'predict'
+  // « / » mène au terminal, sauf pendant une saisie.
+  useEffect(() => {
+    const jump = (e: KeyboardEvent) => {
+      if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey || (e.target as HTMLElement | null)?.closest?.('input, textarea')) return
+      e.preventDefault()
+      input.current?.focus()
+    }
+    addEventListener('keydown', jump)
+    return () => removeEventListener('keydown', jump)
+  }, [])
+  const cmds = log.map(l => l.cmd)
 
   const go = (e: React.FormEvent) => {
     e.preventDefault()
-    if (blocked) return setError('Choisis d’abord une prédiction.')
-    if (!line.trim()) return setError('Tape une commande.')
+    if (blocked) return setError(blocked)
+    if (!line.trim()) return setError(t('Tape une commande.', 'Type a command.'))
     submit(line)
     setLine('')
     setCursor(null)
@@ -45,19 +57,19 @@ export function Terminal({ session, view, line, setLine, submit, hint }: Props) 
   }
   return (
     <section className="card term" aria-label="Terminal">
-      <div className="out" ref={out} tabIndex={0} role="log" aria-label="Sortie des commandes" aria-live="off">
-        {session.log.length === 0 && <p className="note">Tape une commande, ou touche une des suggestions ci-dessous.</p>}
-        {session.log.map(l => <div key={l.id}><div className="cmd">$ {l.cmd}</div><pre className={l.ok ? '' : 'ko'}>{l.out}</pre></div>)}
+      <div className="out" ref={out} tabIndex={0} role="log" aria-label={t('Sortie des commandes', 'Command output')} aria-live="off">
+        {log.length === 0 && <p className="note">{t('Tape une commande, ou touche une des suggestions ci-dessous.', 'Type a command, or tap one of the suggestions below.')}</p>}
+        {log.map(l => <div key={l.id}><div className="cmd">$ {l.cmd}</div><pre className={l.ok ? '' : 'ko'}>{l.out}</pre></div>)}
       </div>
       <form onSubmit={go}>
-        <input id="cmd" aria-label="Commande kubectl" aria-describedby="cmd-error" autoComplete="off" autoCapitalize="off" autoCorrect="off" spellCheck={false} placeholder="kubectl …"
+        <input id="cmd" ref={input} aria-keyshortcuts="/" aria-label={t('Commande kubectl', 'kubectl command')} aria-describedby="cmd-error" autoComplete="off" autoCapitalize="off" autoCorrect="off" spellCheck={false} placeholder="kubectl …"
           value={line} onChange={e => { setLine(e.target.value); setError(''); setCursor(null) }} onKeyDown={keys} />
-        <button className="main">Entrée</button>
+        <button className="main">{t('Entrée', 'Enter')}</button>
       </form>
       <p className="err" id="cmd-error" aria-live="polite">{error}</p>
       <div className="row" role="group" aria-label="Suggestions">
-        {session.level.chips.map(c => <button key={c} onClick={() => { setLine(fillChip(c, view)); setError('') }}>{c.replace(/ \{\w+\}/, '')}</button>)}
-        {session.hintsLeft > 0 && <button className="hint" onClick={hint}>Indice, −10 points</button>}
+        {chips.map(c => <button key={c} onClick={() => { setLine(fillChip(c, view)); setError('') }}>{c.replace(/ \{\w+\}/, '')}</button>)}
+        {hint && <button className="hint" onClick={hint}>{t('Indice, −10 points', 'Hint, −10 points')}</button>}
       </div>
     </section>
   )

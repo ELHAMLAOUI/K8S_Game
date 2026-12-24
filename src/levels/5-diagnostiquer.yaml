@@ -53,14 +53,14 @@ steps:
   - kind: do
     title: 'stock : CrashLoopBackOff'
     text: Le conteneur démarre puis s’arrête. Trouve ce qu’il écrit.
-    done: { saw: 'DB_URL est absente' }
+    done: { saw: 'FATAL.*DB_URL' }
     says: L’application explique elle-même son arrêt.
     hints: ['le conteneur a démarré, donc il a des journaux.', 'kubectl logs deployment/stock']
     solution: [kubectl logs deployment/stock]
   - kind: ask
     title: Que manque-t-il à stock ?
     text: Appuie-toi sur ses journaux.
-    options: ['Une variable d’environnement', 'De la puissance de calcul', 'Une image plus récente']
+    options: ['Une variable d’environnement', 'Plus de puissance de calcul', 'Une image plus récente']
     answer: 0
     says: Exact. Il lui faut DB_URL.
     wrong: Non. Relis la ligne FATAL.
@@ -81,7 +81,7 @@ steps:
   - kind: ask
     title: Pourquoi rapport reste-t-il en attente ?
     text: Chaque nœud offre 2 processeurs.
-    options: ['Son image est introuvable', 'Il demande plus de processeur qu’aucun nœud n’en a', 'Il attend que stock démarre']
+    options: ['Son image est introuvable', 'Il demande plus de processeur que n’en offre un nœud', 'Il attend que stock démarre']
     answer: 1
     says: Oui. Il réclame 8 processeurs, et un nœud n’en a que 2.
     wrong: Non. Lis la raison donnée par FailedScheduling.

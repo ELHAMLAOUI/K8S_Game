@@ -1,5 +1,6 @@
 import { parse } from 'yaml'
 import { z } from 'zod'
+import { lang, overlay } from '../i18n'
 
 /** Condition de réussite, écrite dans le YAML du niveau. Tous les champs présents doivent être vrais. */
 export type Cond = {
@@ -47,7 +48,7 @@ export const levelSchema = z.strictObject({
     seed: z.number(), warmup: z.number().optional(),
     nodes: z.array(z.strictObject({ name: z.string(), cpu: z.number().optional(), unschedulable: z.boolean().optional() })).min(1),
     images: z.record(z.string(), z.strictObject({ logs: z.array(z.string()).optional(), crash: z.boolean().optional(), needsEnv: z.string().optional(), crashLogs: z.array(z.string()).optional() })),
-    deployments: z.array(z.strictObject({ name: z.string(), image: z.string(), replicas: z.number().optional(), cpu: z.number().optional(), env: z.record(z.string(), z.string()).optional() })).optional(),
+    deployments: z.array(z.strictObject({ name: z.string(), image: z.string(), replicas: z.number().optional(), cpu: z.number().optional(), env: z.record(z.string(), z.string()).optional(), command: z.array(z.string()).optional() })).optional(),
     services: z.array(z.strictObject({ name: z.string(), selector: z.record(z.string(), z.string()), port: z.number().optional() })).optional(),
     traffic: z.strictObject({ service: z.string(), rps: z.number(), perPod: z.number() }).optional(),
   }),
@@ -63,4 +64,15 @@ export type Step = Level['steps'][number]
 export function parseLevel(text: string): Level { return levelSchema.parse(parse(text)) }
 
 const files = import.meta.glob<string>('../levels/*.yaml', { query: '?raw', import: 'default', eager: true })
-export const LEVELS: Level[] = Object.keys(files).sort().map(k => parseLevel(files[k]!))
+const all = (o: Record<string, string>) => Object.keys(o).sort().map(k => parseLevel(o[k]!))
+const translated = (o: Record<string, string>, en: Record<string, string>) => Object.keys(o).sort().map(k => levelSchema.parse(overlay(parse(o[k]!), parse(en[k.replace(/([^/]+)$/, 'en/$1')]!))))
+export const LEVELS: Level[] = all(files)
+export const LEVELS_EN: Level[] = translated(files, import.meta.glob<string>('../levels/en/*.yaml', { query: '?raw', import: 'default', eager: true }))
+/** Missions jouées sur un vrai cluster. « cluster » y décrit les objets que le pont crée au départ. */
+const real = import.meta.glob<string>('../levels-reels/*.yaml', { query: '?raw', import: 'default', eager: true })
+export const MISSIONS: Level[] = all(real)
+export const MISSIONS_EN: Level[] = translated(real, import.meta.glob<string>('../levels-reels/en/*.yaml', { query: '?raw', import: 'default', eager: true }))
+export const levels = () => lang() === 'fr' ? LEVELS : LEVELS_EN
+export const missions = () => lang() === 'fr' ? MISSIONS : MISSIONS_EN
+/** Étoiles affichées au menu. */
+export const stars = (score: number) => score >= 90 ? 3 : score >= 70 ? 2 : 1

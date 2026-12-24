@@ -2,7 +2,7 @@ name: Tests et mise en ligne
 
 on:
   push:
-    branches: [main]
+    branches: [main, 'v*']
   pull_request:
   workflow_dispatch:
 
@@ -29,7 +29,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        projet: [telephone, pc]
+        projet: [telephone, pc, firefox, iphone]
+    env:
+      ASTREINTE_ALL: '1'
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -38,7 +40,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
-      - run: npx playwright install --with-deps chromium
+      - run: npx playwright install --with-deps ${{ matrix.projet == 'firefox' && 'firefox' || matrix.projet == 'iphone' && 'webkit' || 'chromium' }}
       - run: npm run e2e -- --project=${{ matrix.projet }} --reporter=list,github --grep-invert "aspect :"
       - uses: actions/upload-artifact@v7
         if: failure()
@@ -46,7 +48,7 @@ jobs:
           name: test-results-${{ matrix.projet }}
           path: test-results
           if-no-files-found: ignore
-      # Un seul des deux jobs fournit le site ; la publication attend la réussite de tous.
+      # Un seul de ces jobs fournit le site ; la publication attend la réussite de tous.
       - uses: actions/upload-pages-artifact@v5
         if: matrix.projet == 'pc' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         with:
@@ -73,8 +75,27 @@ jobs:
           path: test-results
           if-no-files-found: ignore
 
+  # Les missions « cluster réel », jouées sur un vrai cluster jetable.
+  reel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: kind create cluster --wait 120s
+      - name: Jouer les missions à travers le pont
+        run: |
+          npm run reel > pont.log 2>&1 &
+          timeout 60 sh -c 'until grep -q "#reel=" pont.log; do sleep 1; done' || { cat pont.log; exit 1; }
+          ASTREINTE_PONT=$(grep -o 'http.*#reel=.*' pont.log) npm run e2e:reel -- --reporter=list,github
+
   publier:
-    needs: [tests, parcours, visuel]
+    needs: [tests, parcours, visuel, reel]
     # Publication active seulement si la variable Actions PAGES vaut « oui » (voir README).
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.PAGES == 'oui'
     runs-on: ubuntu-latest

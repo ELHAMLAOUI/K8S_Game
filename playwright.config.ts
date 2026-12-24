@@ -10,7 +10,7 @@ export default defineConfig({
   reporter: [['list']],
   snapshotPathTemplate: '{testDir}/images/{projectName}-{arg}{ext}',
   expect: { toHaveScreenshot: { maxDiffPixelRatio: 0.01, animations: 'disabled' } },
-  use: { baseURL: 'http://localhost:4173', trace: 'retain-on-failure' },
+  use: { locale: 'fr-FR', actionTimeout: 15_000, baseURL: 'http://localhost:4173', trace: 'retain-on-failure' },
   webServer: { command: 'node node_modules/vite/bin/vite.js preview --port 4173 --strictPort', url: 'http://localhost:4173', reuseExistingServer: !process.env.CI },
   projects: [
     { name: 'telephone', use: { ...devices['Pixel 7'], launchOptions } },

@@ -5,7 +5,7 @@ minutes: 7
 lab: Lab 04, Service
 intro: Le service catalogue doit ouvrir ce matin. Tu pars de zéro.
 locks:
-  - { match: ' (set selector|delete|expose) .*\b(service|svc|services|deployment|deploy|deployments)(\.apps)?[ /]boutique\b', before: 7, says: 'Garde cette réparation pour la dernière étape : comprends d’abord la panne.' }
+  - { match: ' (set selector|delete|expose) .*\b(service|svc|services|deployment|deploy|deployments)(\.apps)?[ /]boutique\b', before: 7, says: 'Garde cette réparation pour la dernière étape. Comprends d’abord la panne.' }
 chips: [get pods, get svc, get endpoints, 'describe svc boutique', get pods --show-labels]
 cluster:
   seed: 23

@@ -1,0 +1,61 @@
+id: reel-etat-voulu
+title: L’état voulu en pratique
+concept: Deployment, ReplicaSet et réconciliation
+minutes: 6
+lab: Lab 02, Deployment
+intro: La boutique tourne sur ton cluster avec 3 pods. Observe comment Kubernetes maintient ce nombre.
+hideChain: true
+chips: [get pods, 'describe pod {pod}', 'delete pod {pod}', get rs]
+cluster:
+  seed: 1
+  nodes: [{ name: reel }]
+  images: {}
+  deployments: [{ name: boutique, image: 'nginx:1.28-alpine', replicas: 3 }]
+steps:
+  - kind: do
+    title: Attends la boutique
+    text: Affiche les pods jusqu’à ce que les trois soient prêts.
+    done: { ran: '^get (pods?|po|all)\b', settled: boutique, replicas: { boutique: 3 } }
+    says: Les trois pods sont prêts.
+    hints: ['kubectl get pods']
+    solution: [kubectl get pods]
+  - kind: predict
+    title: Tu vas supprimer un pod. Quand le remplaçant sera-t-il créé ?
+    text: Choisis ce que tu crois, sans chercher la bonne réponse.
+    options:
+      - { text: Aussitôt, after: 'Bien vu : le remplaçant est créé aussitôt.' }
+      - { text: Une fois l’ancien pod arrêté, after: 'Tu prévoyais une attente. Le remplaçant démarre pourtant pendant que l’ancien s’arrête.' }
+      - { text: Jamais, after: 'Tu prévoyais 2 pods, mais il y en a toujours 3.' }
+  - kind: do
+    title: Supprime un pod
+    text: Supprime un des trois pods, puis observe les navires.
+    done: { ran: '^delete (pods?|po)[ /]', settled: boutique, replicas: { boutique: 3 } }
+    lock: { match: ' scale ', says: 'Pas encore : supprime d’abord un pod et observe.' }
+    says: Quelque chose a remplacé le pod supprimé. Cherche quoi.
+    hints: ['kubectl delete pod suivi d’un nom de pod. Touche un pod à l’écran pour insérer son nom.']
+    solution: [kubectl delete pod @pod]
+  - kind: do
+    title: Remonte la chaîne
+    text: Trouve ce qui contrôle un pod, puis ce qui contrôle ce contrôleur.
+    done: { all: [{ saw: 'Controlled By: +ReplicaSet' }, { saw: 'Controlled By: +Deployment' }] }
+    reveal: [replicaset, deployment]
+    says: La chaîne est complète. Le Deployment fixe le nombre voulu, le ReplicaSet l’applique.
+    hints: ['cherche la ligne « Controlled By » dans describe, pour un pod puis pour un ReplicaSet.', 'kubectl describe pod boutique, puis kubectl describe rs boutique']
+    solution: [kubectl describe pod boutique, kubectl describe rs boutique]
+  - kind: ask
+    title: Où changer durablement le nombre de pods ?
+    text: Appuie-toi sur la chaîne que tu viens de remonter.
+    options: [Dans chaque pod, Dans le ReplicaSet, Dans le Deployment, Sur le nœud]
+    answer: 2
+    says: Exact. Le ReplicaSet est lui-même corrigé par le Deployment.
+    wrong: Non. Cherche l’objet que rien d’autre ne contrôle.
+  - kind: do
+    title: Passe durablement à 2 pods
+    text: Change l’état voulu.
+    done: { settled: boutique, replicas: { boutique: 2 } }
+    says: Tu as changé l’état voulu dans le Deployment. Le ReplicaSet a retiré le pod en trop.
+    hints: ['le nombre voulu est déclaré dans le Deployment. C’est lui qu’il faut modifier.', 'kubectl scale deployment/boutique --replicas=…']
+    solution: [kubectl scale deployment/boutique --replicas=2]
+explain:
+  question: Pourquoi le pod était-il revenu ?
+  model: Le Deployment déclare un état voulu de 3 pods. Le ReplicaSet compare sans cesse ce nombre à la réalité. Supprimer un pod change la réalité, pas l’état voulu, donc il en recrée un. « scale » change l’état voulu.

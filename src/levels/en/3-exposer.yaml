@@ -1,0 +1,43 @@
+title: Expose
+concept: Service, labels and selector
+intro: The catalogue service must open this morning. You start from scratch.
+locks: [{ says: 'Keep this repair for the last step: understand the failure first.' }]
+cluster:
+  images:
+    boutique:1.0: { logs: [Startup complete, Waiting for requests...] }
+    catalogue:1.0: { logs: [Startup complete, '1,204 products loaded'] }
+steps:
+  - title: Deploy catalogue
+    text: Create a Deployment named catalogue with the image catalogue:1.0.
+    says: The catalogue pod is ready.
+    hints: ['"create deployment" needs a name and an image.', 'kubectl create deployment catalogue --image=catalogue:1.0']
+  - title: Do other pods have a stable address to reach catalogue?
+    text: The pod is running, but a pod can be replaced at any time.
+    options:
+      - { text: 'Yes, the pod name is enough', after: 'The name and address of a pod change every time it is replaced.' }
+      - { text: 'No, something is missing in front of the pods', after: 'Well spotted: a Service was missing.' }
+      - { text: 'Yes, the node address is enough', after: 'The pod can move to another node, so its address changes too.' }
+  - title: Give it an address
+    text: Expose the catalogue Deployment on port 80.
+    says: The catalogue Service has a stable address and one pod behind it.
+    hints: ['"expose" creates a Service from a Deployment.', kubectl expose deployment catalogue --port=80]
+  - title: The shop has stopped responding
+    text: Its 3 pods are ready, and yet customers are leaving. Compare the endpoints of the two Services.
+    says: The boutique Service exists, but it has no pod behind it.
+    hints: ['a Service keeps the list of its pods in its "endpoints".', kubectl get endpoints]
+  - title: Compare the labels
+    text: Display what the Service is looking for, then the pod labels.
+    says: You have both pieces of information in front of you.
+    hints: ['the Service shows its "Selector" in describe. Pods show their labels with --show-labels.', 'kubectl describe svc boutique, then kubectl get pods --show-labels']
+  - title: Why does it have no pod?
+    text: Compare letter by letter.
+    options: [The port is wrong, The pods are not ready, Its selector does not match the pod labels, A second Service is missing]
+    says: Yes. The Service looks for app=boutik, but the pods carry app=boutique.
+    wrong: No. Compare the Service's Selector with the pod labels.
+  - title: Bring the shop back
+    text: Fix the Service so that customers return.
+    says: Traffic is flowing again. Not a single pod was touched.
+    hints: ['"set selector" changes what a Service looks for.', kubectl set selector service boutique app=boutique]
+explain:
+  question: How does a Service find its pods?
+  model: A Service knows no pod by name. It constantly looks for ready pods whose labels match its selector. When a pod is replaced, the new one carries the same labels and takes its place.

@@ -1,11 +1,31 @@
 import { expect, test } from '@playwright/test'
-import { finish, LEVELS, open, playStep, type } from './jouer'
+import { finish, LEVELS, LEVELS_EN, open, playStep, type } from './jouer'
 
 for (const l of LEVELS) test(`niveau ${l.id} : du début au bilan`, async ({ page }) => {
   const errors = await open(page, l.id)
   await finish(page, l)
   await expect(page.getByText('100 / 100')).toBeVisible()
   expect(errors).toEqual([])
+})
+
+test.describe('en anglais', () => {
+  test.use({ locale: 'en-GB' })
+  for (const l of LEVELS_EN) test(`niveau ${l.id} : du début au bilan`, async ({ page }) => {
+    const errors = await open(page, l.id)
+    await finish(page, l)
+    await expect(page.getByText('100 / 100')).toBeVisible()
+    expect(await page.locator('body').innerText()).not.toMatch(/[éèêàçùœ«»]/i)
+    expect(errors).toEqual([])
+  })
+})
+
+test('changer de langue au menu, puis la retrouver après rechargement', async ({ page }) => {
+  await open(page)
+  await page.getByRole('button', { name: 'English' }).click()
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en')
+  await page.reload()
+  await page.getByRole('button', { name: 'Play: Observe' }).click()
+  await expect(page.getByRole('heading', { name: 'Take stock' })).toBeVisible()
 })
 
 test('enchaîner deux niveaux depuis le menu, puis retrouver ses scores après rechargement', async ({ page }) => {

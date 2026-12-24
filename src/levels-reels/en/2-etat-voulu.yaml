@@ -1,0 +1,35 @@
+title: Desired state in practice
+concept: Deployment, ReplicaSet and reconciliation
+intro: The shop (boutique) runs on your cluster with 3 pods. Watch how Kubernetes keeps that number.
+steps:
+  - title: Wait for the shop
+    text: List the pods until all three are ready.
+    says: All three pods are ready.
+    hints: [kubectl get pods]
+  - title: You are about to delete a pod. When will its replacement be created?
+    text: Pick what you believe, without looking for the right answer.
+    options:
+      - { text: Straight away, after: 'Well spotted: the replacement is created straight away.' }
+      - { text: Once the old pod has stopped, after: 'You expected a wait. Yet the replacement starts while the old pod is still stopping.' }
+      - { text: Never, after: 'You expected 2 pods, but there are still 3.' }
+  - title: Delete a pod
+    text: Delete one of the three pods, then watch the ships.
+    lock: { says: 'Not yet: delete a pod first and watch.' }
+    says: Something replaced the pod you deleted. Find out what.
+    hints: ['kubectl delete pod followed by a pod name. Tap a pod on screen to insert its name.']
+  - title: Follow the chain
+    text: Find what controls a pod, then what controls that controller.
+    says: The chain is complete. The Deployment sets the desired number, and the ReplicaSet enforces it.
+    hints: ['look for the "Controlled By" line in describe, for a pod and then for a ReplicaSet.', 'kubectl describe pod boutique, then kubectl describe rs boutique']
+  - title: Where do you change the number of pods for good?
+    text: Use the chain you have just followed.
+    options: [In each pod, In the ReplicaSet, In the Deployment, On the node]
+    says: Correct. The ReplicaSet itself is corrected by the Deployment.
+    wrong: No. Look for the object that nothing else controls.
+  - title: Switch to 2 pods for good
+    text: Change the desired state.
+    says: You changed the desired state in the Deployment. The ReplicaSet removed the extra pod.
+    hints: [the desired number is declared in the Deployment. That is what you need to change., 'kubectl scale deployment/boutique --replicas=...']
+explain:
+  question: Why did the pod come back?
+  model: The Deployment declares a desired state of 3 pods. The ReplicaSet constantly compares that number with reality. Deleting a pod changes reality, not the desired state, so the ReplicaSet creates another one. "scale" changes the desired state.

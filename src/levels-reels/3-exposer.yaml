@@ -1,0 +1,61 @@
+id: reel-exposer
+title: Exposer en pratique
+concept: Service, labels et selector
+minutes: 8
+lab: Lab 04, Service
+intro: Le service catalogue doit ouvrir ce matin, sur ton cluster.
+locks:
+  - { match: ' (set selector|delete|expose) .*\b(service|svc|services|deployment|deploy|deployments)(\.apps)?[ /]boutique\b', before: 6, says: 'Garde cette réparation pour la dernière étape. Comprends d’abord la panne.' }
+chips: [get pods, get svc, get endpoints, 'describe svc boutique', get pods --show-labels]
+cluster:
+  seed: 1
+  nodes: [{ name: reel }]
+  images: {}
+  deployments: [{ name: boutique, image: 'nginx:1.28-alpine', replicas: 3 }]
+  services: [{ name: boutique, selector: { app: boutik } }]
+steps:
+  - kind: do
+    title: Déploie catalogue
+    text: Crée un Deployment nommé catalogue avec l’image nginx:1.28-alpine.
+    done: { settled: catalogue, image: { catalogue: 'nginx:1.28-alpine' } }
+    says: Le pod catalogue est prêt.
+    hints: ['« create deployment » demande un nom et une image.', 'kubectl create deployment catalogue --image=nginx:1.28-alpine']
+    solution: [kubectl create deployment catalogue --image=nginx:1.28-alpine]
+  - kind: do
+    title: Donne-lui une adresse
+    text: Expose le Deployment catalogue sur le port 80.
+    done: { endpoints: { catalogue: 1 } }
+    says: Le Service catalogue a une adresse stable et un pod derrière lui.
+    hints: ['« expose » crée un Service à partir d’un Deployment.', 'kubectl expose deployment catalogue --port=80']
+    solution: [kubectl expose deployment catalogue --port=80]
+  - kind: do
+    title: La boutique ne répond plus
+    text: Ses 3 pods sont prêts, et pourtant personne ne la joint. Compare les points d’accès des deux Services.
+    done: { any: [{ saw: '^boutique +<none>' }, { saw: '^Name: +boutique\n[\s\S]*^Endpoints: *(<none>)? *$' }] }
+    says: Le Service boutique existe, mais il n’a aucun pod derrière lui.
+    hints: ['un Service garde la liste de ses pods dans ses « endpoints ».', 'kubectl get endpoints']
+    solution: [kubectl get endpoints]
+  - kind: do
+    title: Compare les étiquettes
+    text: Affiche ce que cherche le Service, puis les labels des pods.
+    done: { all: [{ saw: 'app=boutik\b' }, { saw: 'app=boutique,pod-template-hash' }] }
+    says: Tu as les deux informations sous les yeux.
+    hints: ['le Service affiche son « Selector » dans describe. Les pods affichent leurs labels avec --show-labels.', 'kubectl describe svc boutique, puis kubectl get pods --show-labels']
+    solution: [kubectl describe svc boutique, kubectl get pods --show-labels]
+  - kind: ask
+    title: Pourquoi n’a-t-il aucun pod ?
+    text: Compare lettre par lettre.
+    options: [Le port est faux, Les pods ne sont pas prêts, Son selector ne correspond pas aux labels des pods, Il manque un deuxième Service]
+    answer: 2
+    says: Oui. Le Service cherche app=boutik, les pods portent app=boutique.
+    wrong: Non. Compare le Selector du Service aux labels des pods.
+  - kind: do
+    title: Rétablis la boutique
+    text: Corrige le Service pour que ses trois pods reviennent.
+    done: { endpoints: { boutique: 3 } }
+    says: Le Service a retrouvé ses pods. Aucun d’eux n’a été touché.
+    hints: ['« set selector » change ce que cherche un Service.', 'kubectl set selector service boutique app=boutique']
+    solution: [kubectl set selector service boutique app=boutique]
+explain:
+  question: Comment un Service trouve-t-il ses pods ?
+  model: Un Service ne connaît aucun pod par son nom. Il cherche en permanence les pods prêts dont les labels correspondent à son selector. Si un pod est remplacé, le nouveau porte les mêmes labels et prend la place de l’ancien.

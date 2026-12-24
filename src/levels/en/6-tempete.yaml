@@ -1,0 +1,36 @@
+title: The storm
+concept: Node failure during a traffic peak
+intro: It is the first day of the sales. The shop runs on node-1 and node-2. node-3 has just come out of maintenance.
+locks: [{ says: First find out why the pod keeps waiting. }, { says: 'Here, the request of each pod is set by the team. Act on the nodes and the replicas.' }]
+cluster: { images: { 'boutique:2.0': { logs: [Shop 2.0 ready, GET / 200] } } }
+steps:
+  - title: A node is about to fail. What will happen to its pods?
+    text: node-2 holds two of the shop's four pods.
+    options:
+      - { text: They will be recreated on another node, after: 'Right in principle: replacement pods were created.' }
+      - { text: 'They are lost, someone must recreate them by hand', after: 'Nobody recreated anything by hand, and yet replacements are there.' }
+      - { text: They will wait for the node to return, after: 'The cluster did not wait: it created replacements.' }
+  - title: Satisfaction is collapsing
+    text: Find what is wrong in the cluster, then wait for the replacements.
+    says: node-2 has stopped responding. But one of the replacements keeps waiting.
+    hints: ['start with the state of the nodes, then come back to the pods after a few seconds.', 'kubectl get nodes, then kubectl get pods']
+  - title: Question the waiting pod
+    text: Display the details of the Pending pod and read the scheduler's message.
+    says: The scheduler gives the reason for each of the three nodes.
+    hints: ['tap the waiting pod to insert its name, then use "describe".', kubectl describe pod followed by the name of the waiting pod]
+  - title: Why does node-3 not take this pod?
+    text: The scheduler's message mentions every node.
+    options: [node-3 is full, node-3 is closed to new pods, node-3 is down too, The image does not exist on node-3]
+    says: Correct. It stayed "unschedulable" after the maintenance.
+    wrong: 'No. Look for "unschedulable" in the message, or list the nodes.'
+  - title: Reopen node-3
+    text: Allow node-3 to receive pods again.
+    says: The waiting pod moved to node-3, with no other command.
+    hints: ['closing a node is called "cordon". There is an opposite command.', kubectl uncordon node-3]
+  - title: The traffic peak arrives
+    text: Traffic rises to 600 requests per second. One pod handles 100. Bring satisfaction back to 100%.
+    says: The shop holds the load with one node down.
+    hints: [work out how many pods 600 requests per second require., kubectl scale deployment/boutique --replicas=6]
+explain:
+  question: What did you do, and what did Kubernetes do by itself?
+  model: Kubernetes detected the failure, created replacements and placed the waiting pod as soon as a node opened up. It could not guess that node-3 was available, nor that a desired state of 4 pods was no longer enough. Those two decisions were yours.

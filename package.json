@@ -1,6 +1,6 @@
 {
   "name": "astreinte",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Jeu pédagogique pour comprendre Kubernetes avec kubectl",
   "private": true,
   "type": "module",
@@ -9,10 +9,12 @@
     "typecheck": "tsc --noEmit",
     "build": "tsc --noEmit && vite build",
     "build:page": "vite build --mode page",
+    "reel": "vite build --logLevel warn && node pont/pont.ts",
     "preview": "vite preview --port 4173 --strictPort",
     "test": "vitest run",
     "coverage": "vitest run --coverage",
     "e2e": "playwright test",
+    "e2e:reel": "playwright test -c playwright.reel.config.ts",
     "mutation": "stryker run"
   },
   "dependencies": {

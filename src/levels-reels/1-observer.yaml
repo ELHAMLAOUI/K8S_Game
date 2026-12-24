@@ -1,0 +1,65 @@
+id: reel-observer
+title: Observer un vrai cluster
+concept: get, describe et logs
+minutes: 6
+lab: Lab 01, Pod
+intro: Ces pods tournent sur ton cluster. Un client signale que son panier ne s’ouvre plus.
+locks:
+  - { match: ' (set|scale|delete|rollout undo) .*panier', before: 99, says: 'Ici, tu observes. La réparation revient à l’équipe base de données.' }
+chips: [get pods, 'describe pod {pod}', 'logs {pod}']
+cluster:
+  seed: 1
+  nodes: [{ name: reel }]
+  images: {}
+  deployments:
+    - { name: boutique, image: 'nginx:1.28-alpine', replicas: 2 }
+    - name: panier
+      image: busybox:1.37
+      # Journaux encodés : « describe » affiche la commande, et donnerait sinon la réponse.
+      command: [sh, -c, 'echo U3RhcnRpbmcgcGFuaWVyIDEuMwpDb25uZWN0aW5nIHRvIHBhbmllci1kYjo1NDMyCkZBVEFMOiBjb25uZWN0aW9uIHJlZnVzZWQgYnkgcGFuaWVyLWRiOjU0MzIKRXhpdGluZywgY29kZSAxCg== | base64 -d; exit 1']
+steps:
+  - kind: do
+    title: Fais l’inventaire
+    text: Affiche tous les pods et leur état. Le premier téléchargement des images peut prendre une minute.
+    done: { saw: '^panier-.* 0/1 +(Error|CrashLoopBackOff)' }
+    says: Voilà la vue d’ensemble. Compare les colonnes READY, STATUS et RESTARTS.
+    hints: ['la commande qui liste des objets est « kubectl get ». Relance-la tant que des pods démarrent.', 'kubectl get pods']
+    solution: [kubectl get pods]
+  - kind: ask
+    title: Quel service est en panne ?
+    text: Appuie-toi sur le tableau que tu viens d’afficher.
+    options: [boutique, panier, Les deux]
+    answer: 1
+    says: Oui. Son pod n’est jamais prêt et son compteur RESTARTS augmente.
+    wrong: Non. Cherche le pod dont READY vaut 0/1.
+  - kind: do
+    title: Ouvre la fiche du pod
+    text: Affiche le détail du pod panier avec son nom complet, et lis ses événements, tout en bas.
+    done: { saw: 'Name: +panier-[\s\S]*Events:' }
+    says: Les événements viennent du cluster. Ils disent que le conteneur redémarre en boucle, mais pas pourquoi.
+    hints: ['« describe » donne la fiche d’un objet et ses événements.', 'kubectl describe pod suivi du nom complet du pod panier. Avec un début de nom, le vrai kubectl n’affiche pas les événements. Touche le pod à l’écran pour insérer son nom.']
+    solution: [kubectl describe pod @bad]
+  - kind: do
+    title: Écoute l’application
+    text: Affiche ce que l’application panier a écrit avant de s’arrêter.
+    done: { ran: '^logs ', saw: 'FATAL' }
+    says: Cette fois, c’est l’application qui parle.
+    hints: ['l’application écrit dans ses journaux.', 'kubectl logs deployment/panier']
+    solution: [kubectl logs deployment/panier]
+  - kind: ask
+    title: Quelle est la cause ?
+    text: Choisis l’explication que montrent les journaux.
+    options: [L’image du conteneur est introuvable, La base panier-db refuse la connexion, Le nœud n’a plus de place, Le pod a été supprimé par erreur]
+    answer: 1
+    says: Exact. La panne vient d’une dépendance. Il reste à transmettre un état complet.
+    wrong: Non. Relis la ligne FATAL dans les journaux.
+  - kind: do
+    title: Localise le pod
+    text: L’équipe base de données veut savoir sur quel nœud tourne panier. Affiche-le.
+    done: { any: [{ ran: '^get (pods?|po)\b.*(-o ?|--output[= ])wide' }, { ran: '^describe (pods?|po)[ /]panier' }] }
+    says: Diagnostic transmis. L’équipe base de données prend le relais.
+    hints: ['« get » accepte un format de sortie plus large.', 'kubectl get pods -o wide']
+    solution: [kubectl get pods -o wide]
+explain:
+  question: Quelles différences as-tu vues avec le simulateur ?
+  model: Les commandes et la démarche sont les mêmes. Sur un vrai cluster, les sorties sont plus longues, les images se téléchargent, et l’attente entre deux redémarrages double à chaque échec, jusqu’à cinq minutes.

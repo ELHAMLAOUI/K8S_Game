@@ -16,7 +16,7 @@ steps:
     title: Que se passera-t-il si tu supprimes un pod ?
     text: Choisis ce que tu crois, sans chercher la bonne réponse.
     options:
-      - { text: Il restera 2 pods, after: 'Tu prévoyais 2 pods, il y en a pourtant 3.' }
+      - { text: Il restera 2 pods, after: 'Tu prévoyais 2 pods, mais il y en a toujours 3.' }
       - { text: Un nouveau pod apparaîtra, after: 'Bien vu : un nouveau pod est apparu.' }
       - { text: Toute la boutique s’arrêtera, after: 'Tu prévoyais un arrêt, mais la boutique tourne toujours avec 3 pods.' }
   - kind: do
@@ -24,27 +24,27 @@ steps:
     text: Supprime un des trois pods, puis observe les navires.
     done: { ran: '^delete (pods?|po)[ /]', settled: boutique, replicas: { boutique: 3 } }
     lock: { match: ' scale ', says: 'Pas encore : supprime d’abord un pod et observe.' }
-    says: Quelqu’un a remplacé celui que tu as supprimé. Cherche qui.
+    says: Quelque chose a remplacé le pod supprimé. Cherche quoi.
     hints: ['kubectl delete pod suivi d’un nom de pod. Touche un pod à l’écran pour insérer son nom.']
     replay: true
     solution: [kubectl delete pod @pod]
   - kind: do
     title: Enquête sur un pod
-    text: Affiche la fiche d’un pod et cherche qui le contrôle.
+    text: Affiche la fiche d’un pod et cherche ce qui le contrôle.
     done: { saw: 'Controlled By: +ReplicaSet' }
     says: Tout est dans cette fiche.
     hints: ['la commande « describe » affiche la fiche d’un objet.', 'kubectl describe pod boutique']
     solution: [kubectl describe pod boutique]
   - kind: ask
-    title: Qui contrôle ce pod ?
+    title: Qu’est-ce qui contrôle ce pod ?
     text: La réponse est dans la sortie de describe.
-    options: [Le nœud qui l’héberge, Un ReplicaSet, Un Service, 'Personne, il est autonome']
+    options: [Le nœud qui l’héberge, Un ReplicaSet, Un Service, 'Rien, il est autonome']
     answer: 1
     says: Exact. Le ReplicaSet compte les pods et comble les manques. Mais d’où tient-il le nombre 3 ?
     wrong: Non. Relis la ligne « Controlled By ».
   - kind: do
     title: Remonte d’un cran
-    text: Trouve qui contrôle le ReplicaSet lui-même.
+    text: Trouve ce qui contrôle le ReplicaSet lui-même.
     done: { saw: 'Controlled By: +Deployment' }
     reveal: [replicaset, deployment]
     says: La chaîne est complète. Le Deployment fixe le nombre voulu, le ReplicaSet l’applique.
@@ -52,7 +52,7 @@ steps:
     solution: [kubectl describe rs boutique]
   - kind: do
     title: Passe durablement à 2 pods
-    text: Supprimer ne suffit pas. Change l’état voulu.
+    text: Supprimer un pod ne suffit pas. Change l’état voulu.
     done: { settled: boutique, replicas: { boutique: 2 } }
     says: Tu as changé l’état voulu dans le Deployment. Le ReplicaSet a retiré le pod en trop.
     hints: ['le nombre voulu est déclaré dans le Deployment. C’est lui qu’il faut modifier.', 'kubectl scale deployment/boutique --replicas=…']

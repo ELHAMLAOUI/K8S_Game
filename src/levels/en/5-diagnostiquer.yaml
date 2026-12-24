@@ -1,0 +1,56 @@
+title: Diagnose
+concept: ImagePullBackOff, CrashLoopBackOff and Pending
+intro: Three services are down at the same time, for three different reasons.
+locks: [{ says: First find out why paiement is failing. }, { says: First find out why stock is failing. }, { says: First find out why rapport is waiting. }]
+cluster:
+  images:
+    paiement:1.0: { logs: [Startup complete, POST /pay 200] }
+    stock:1.0: { logs: [Startup complete, Database connected], crashLogs: [Starting stock, 'FATAL: DB_URL variable is missing', 'Exiting, code 1'] }
+    rapport:1.0: { logs: [Startup complete] }
+steps:
+  - title: Sort them out
+    text: Display the state of the pods. Each status points to a different cause.
+    says: Three statuses, three leads. Start with paiement.
+    hints: [always start with the big picture., kubectl get pods]
+  - title: 'paiement: ImagePullBackOff'
+    text: Read the events of the paiement pod.
+    says: The container never started, so there are no logs. The answer is in the events.
+    hints: ['the events of a pod are in "describe".', kubectl describe pod paiement]
+  - title: What is blocking paiement?
+    text: Read the image name carefully.
+    options: [The application crashes at startup, The image name is wrong, The node is down]
+    says: 'Yes. "1.O" is spelled with the letter O instead of the digit zero.'
+    wrong: 'No. Read the "Failed to pull image" line again.'
+  - title: Repair paiement
+    text: 'The right image is paiement:1.0.'
+    says: paiement is ready. Move on to stock.
+    hints: ['you have already used "set image" for an update.', 'kubectl set image deployment/paiement paiement=paiement:1.0']
+  - title: 'stock: CrashLoopBackOff'
+    text: The container starts, then stops. Find what it writes.
+    says: The application explains why it stops.
+    hints: ['the container did start, so it has logs.', kubectl logs deployment/stock]
+  - title: What does stock need?
+    text: Rely on its logs.
+    options: [An environment variable, More computing power, A newer image]
+    says: Correct. It needs DB_URL.
+    wrong: No. Read the FATAL line again.
+  - title: Repair stock
+    text: 'Give stock the DB_URL variable, with the value postgres://stock-db:5432.'
+    says: stock is ready. Only rapport is left.
+    hints: ['"set env" adds a variable to a Deployment.', 'kubectl set env deployment/stock DB_URL=postgres://stock-db:5432']
+  - title: 'rapport: Pending'
+    text: This pod does not even have a node. Find out why.
+    says: The scheduler says why it cannot find a node.
+    hints: [nothing has started this pod. Look for an event from the scheduler., kubectl describe pod rapport]
+  - title: Why does rapport keep waiting?
+    text: Each node offers 2 CPUs.
+    options: [Its image cannot be found, It requests more CPU than any node has, It is waiting for stock to start]
+    says: Yes. It requests 8 CPUs, and a node only has 2.
+    wrong: No. Read the reason given by FailedScheduling.
+  - title: Repair rapport
+    text: The team confirms that 500m is enough. Lower its CPU request.
+    says: All three services are back.
+    hints: ['"set resources" changes what a Deployment requests.', kubectl set resources deployment/rapport --requests=cpu=500m]
+explain:
+  question: How do you choose between describe and logs, given the pod status?
+  model: If the container never started (Pending, ImagePullBackOff), it wrote nothing, and the cause is in the describe events. If it started and then stopped (CrashLoopBackOff), the cause is most often in its logs.

@@ -1,3 +1,4 @@
+import { t as tr } from '../i18n'
 import type { Cluster } from './cluster'
 import type { Deployment, Pod, Service } from './types'
 
@@ -5,7 +6,7 @@ import type { Deployment, Pod, Service } from './types'
 export interface Result { out: string; ok: boolean; game?: boolean }
 const ok = (out: string): Result => ({ out, ok: true })
 const ko = (out: string): Result => ({ out, ok: false })
-const game = (out: string): Result => ({ out: `[jeu] ${out}`, ok: false, game: true })
+const game = (out: string): Result => ({ out: `[${tr('jeu', 'game')}] ${out}`, ok: false, game: true })
 
 const KINDS: Record<string, string> = {}
 for (const [kind, ...names] of [
@@ -52,17 +53,17 @@ const cpuText = (m: number) => m % 1000 ? `${m}m` : String(m / 1000)
 export function run(c: Cluster, line: string): Result {
   const words = tokenize(line)
   if (words[0] === 'k') words[0] = 'kubectl'
-  if (words[0] !== 'kubectl') return game('Les commandes commencent par « kubectl » (ou « k »).')
+  if (words[0] !== 'kubectl') return game(tr('Les commandes commencent par « kubectl » (ou « k »).', 'Commands start with "kubectl" (or "k").'))
   const a = parse(words.slice(1))
   if (typeof a === 'string') return ko(a)
   const ns = a.flags['-n'] ?? a.flags['--namespace']
   if (ns && ns !== 'default') return ko(`No resources found in ${ns} namespace.`)
-  if (a.flags['-w'] || a.flags['--watch']) return game('Pas besoin de « -w » : le cluster est affiché en direct.')
+  if (a.flags['-w'] || a.flags['--watch']) return game(tr('Pas besoin de « -w » : le cluster est affiché en direct.', 'No need for "-w": the cluster is shown live.'))
   const verb = a.pos.shift()
   const h = verb && Object.hasOwn(VERBS, verb) ? VERBS[verb] : undefined
   if (h) return h(c, a)
-  if (!verb || verb === 'help') return ok('Commandes du jeu : get, describe, logs, create deployment, scale, expose, delete,\nset image, set env, set resources, set selector, rollout, cordon, uncordon')
-  if (REAL.includes(verb)) return game(`« ${verb} » existe dans kubectl, mais pas dans ce jeu.`)
+  if (!verb || verb === 'help') return ok(tr('Commandes du jeu', 'Game commands') + ': get, describe, logs, create deployment, scale, expose, delete,\nset image, set env, set resources, set selector, rollout, cordon, uncordon')
+  if (REAL.includes(verb)) return game(tr(`« ${verb} » existe dans kubectl, mais pas dans ce jeu.`, `"${verb}" exists in kubectl, but not in this game.`))
   return ko(`error: unknown command "${verb}" for "kubectl"`)
 }
 const REAL = ['apply', 'edit', 'patch', 'exec', 'run', 'top', 'drain', 'taint', 'label', 'annotate', 'explain', 'port-forward', 'proxy', 'cp', 'attach', 'debug', 'autoscale', 'config', 'cluster-info', 'version', 'api-resources', 'auth', 'diff', 'replace', 'wait', 'kustomize']
@@ -75,7 +76,7 @@ function target(pos: string[]): { kind: string; names: string[] } | Result {
     const parts = pos.map(p => p.split('/'))
     const kind = own(KINDS, parts[0]![0]!)
     if (!kind) return noType(parts[0]![0]!)
-    if (parts.some(p => p.length !== 2 || own(KINDS, p[0]!) !== kind || !p[1])) return game('Un seul type d’objet par commande.')
+    if (parts.some(p => p.length !== 2 || own(KINDS, p[0]!) !== kind || !p[1])) return game(tr('Un seul type d’objet par commande.', 'Only one type of object per command.'))
     return { kind, names: parts.map(p => p[1]!) }
   }
   const kind = own(KINDS, first)
@@ -88,7 +89,7 @@ const isResult = (x: object): x is Result => 'out' in x
 function deployment(c: Cluster, pos: string[]): Deployment | Result {
   const t = target(pos)
   if (isResult(t)) return t
-  if (t.kind === 'replicasets') return game('Vise le Deployment : il rétablirait aussitôt l’état de son ReplicaSet.')
+  if (t.kind === 'replicasets') return game(tr('Vise le Deployment : il rétablirait aussitôt l’état de son ReplicaSet.', 'Target the Deployment: it would immediately restore its ReplicaSet.'))
   if (t.kind !== 'deployments' || !t.names[0]) return ko('error: a deployment name is required')
   return c.deployments.find(d => d.name === t.names[0]) ?? notFound('deployments', t.names[0])
 }
@@ -99,7 +100,7 @@ const VERBS: Record<string, Handler> = {
     const t = target(a.pos)
     if (isResult(t)) return t
     const o = a.flags['-o'] ?? a.flags['--output']
-    if (o && o !== 'wide') return game('Seul « -o wide » est pris en charge.')
+    if (o && o !== 'wide') return game(tr('Seul « -o wide » est pris en charge.', 'Only "-o wide" is supported.'))
     if (t.kind === 'all') return ok(['pods', 'services', 'deployments', 'replicasets'].map(k => list(c, k, a, [])).filter(r => r.ok).map(r => r.out).join('\n\n'))
     return list(c, t.kind, a, t.names)
   },
@@ -108,7 +109,7 @@ const VERBS: Record<string, Handler> = {
     const t = target(a.pos)
     if (isResult(t)) return t
     const name = t.names[0]
-    if (!name) return game('Précise un nom : la sortie complète serait trop longue ici.')
+    if (!name) return game(tr('Précise un nom : la sortie complète serait trop longue ici.', 'Give a name: the full output would be too long here.'))
     const pick = <T extends { name: string }>(l: T[]) => l.find(x => x.name === name) ?? l.find(x => x.name.startsWith(name))
     const events = (obj: string) => {
       const l = c.events.filter(e => e.object === obj).slice(-6)
@@ -149,7 +150,7 @@ const VERBS: Record<string, Handler> = {
         ['Unschedulable', String(n.unschedulable)], ['Ready', n.ready ? 'True' : 'Unknown (Kubelet stopped posting node status.)'], ['Allocatable', `cpu: ${cpuText(n.cpu)}`],
         ['Allocated', `cpu: ${cpuText(pods.reduce((s, p) => s + p.template.cpu, 0))}`], ['Pods', String(pods.length)]]) + '\n' + events(`node/${n.name}`))
     }
-    return game(`« describe ${t.kind} » n’est pas pris en charge ici.`)
+    return game(tr(`« describe ${t.kind} » n’est pas pris en charge ici.`, `"describe ${t.kind}" is not supported here.`))
   },
 
   logs(c, a) {
@@ -171,12 +172,12 @@ const VERBS: Record<string, Handler> = {
     if (prev && !p.restarts) return ko(`Error from server (BadRequest): previous terminated container "${p.template.container}" in pod "${p.name}" not found`)
     if (p.status === 'Pending') return ok('')
     if (p.status === 'ContainerCreating' || !i) return ko(`Error from server (BadRequest): container "${p.template.container}" in pod "${p.name}" is waiting to start: ${i ? 'ContainerCreating' : "trying and failing to pull image"}`)
-    return ok((c.crashes(p) ? i.crashLogs ?? ['fatal: arrêt inattendu'] : i.logs ?? ['Démarrage terminé, en écoute sur le port 80']).join('\n'))
+    return ok((c.crashes(p) ? i.crashLogs ?? [tr('fatal: arrêt inattendu', 'fatal: unexpected exit')] : i.logs ?? [tr('Démarrage terminé, en écoute sur le port 80', 'Startup complete, listening on port 80')]).join('\n'))
   },
 
   create(c, a) {
     const [what, name, extra] = a.pos
-    if (own(KINDS, what ?? '') !== 'deployments') return game('Ici, « create » ne crée que des Deployments. Pour un Service, utilise « expose ».')
+    if (own(KINDS, what ?? '') !== 'deployments') return game(tr('Ici, « create » ne crée que des Deployments. Pour un Service, utilise « expose ».', 'Here, "create" only creates Deployments. For a Service, use "expose".'))
     if (!name) return ko('error: exactly one NAME is required, got 0')
     if (extra) return ko('error: exactly one NAME is required, got 2')
     const image = a.flags['--image'], replicas = count(a.flags['--replicas'] ?? '1')
@@ -184,7 +185,7 @@ const VERBS: Record<string, Handler> = {
     if (!/^[a-z0-9]([-a-z0-9]*[a-z0-9])?$/.test(name) || name.length > 40) return ko(`The Deployment "${name}" is invalid: metadata.name: Invalid value: a lowercase RFC 1123 subdomain must consist of lower case alphanumeric characters, '-' or '.'`)
     if (replicas === null) return badCount(a.flags['--replicas']!)
     if (c.deployments.some(d => d.name === name)) return ko(`error: failed to create deployment: deployments.apps "${name}" already exists`)
-    if (replicas > 8 || c.deployments.length >= 6) return game('Limité à 8 réplicas et 6 Deployments.')
+    if (replicas > 8 || c.deployments.length >= 6) return game(tr('Limité à 8 réplicas et 6 Deployments.', 'Limited to 8 replicas and 6 Deployments.'))
     c.createDeployment(name, image, replicas)
     return ok(`deployment.apps/${name} created`)
   },
@@ -196,7 +197,7 @@ const VERBS: Record<string, Handler> = {
     if (v === null) return badCount(n)
     const d = deployment(c, a.pos)
     if (isResult(d)) return d
-    if (v > 8) return game('Limité à 8 réplicas.')
+    if (v > 8) return game(tr('Limité à 8 réplicas.', 'Limited to 8 replicas.'))
     d.replicas = v
     return ok(`deployment.apps/${d.name} scaled`)
   },
@@ -215,7 +216,7 @@ const VERBS: Record<string, Handler> = {
   delete(c, a) {
     const t = target(a.pos)
     if (isResult(t)) return t
-    if (a.flags['--all']) return game('Pas de suppression en masse ici : nomme les objets.')
+    if (a.flags['--all']) return game(tr('Pas de suppression en masse ici : nomme les objets.', 'No bulk deletion here: name the objects.'))
     if (!t.names.length) return ko('error: resource(s) were provided, but no name was specified')
     const out: string[] = []
     let good = true
@@ -239,7 +240,7 @@ const VERBS: Record<string, Handler> = {
       s.selector = sel
       return ok(`service/${s.name} selector updated`)
     }
-    if (!['image', 'env', 'resources'].includes(what ?? '')) return game('Pris en charge : set image, set env, set resources, set selector.')
+    if (!['image', 'env', 'resources'].includes(what ?? '')) return game(tr('Pris en charge : set image, set env, set resources, set selector.', 'Supported: set image, set env, set resources, set selector.'))
     const split = a.pos.findIndex((w, i) => i > 0 && (w.includes('=') || w.endsWith('-')))
     const d = deployment(c, split < 0 ? a.pos : a.pos.slice(0, split))
     if (isResult(d)) return d
@@ -265,7 +266,7 @@ const VERBS: Record<string, Handler> = {
       return ok(`deployment.apps/${d.name} env updated`)
     }
     const m = /(?:^|,)cpu=(\d+(?:\.\d+)?)(m?)(?:,|$)/.exec(a.flags['--requests'] ?? '')
-    if (!m) return game('Exemple attendu : --requests=cpu=250m')
+    if (!m) return game(tr('Exemple attendu : --requests=cpu=250m', 'Expected something like: --requests=cpu=250m'))
     const cpu = Math.round(Number(m[1]) * (m[2] ? 1 : 1000))
     if (cpu < 1) return ko('error: cpu request must be greater than 0')
     c.patchTemplate(d, { cpu })
@@ -274,7 +275,7 @@ const VERBS: Record<string, Handler> = {
 
   rollout(c, a) {
     const what = a.pos.shift()
-    if (!['status', 'undo', 'history', 'restart'].includes(what ?? '')) return game('Pris en charge : rollout status, undo, history, restart.')
+    if (!['status', 'undo', 'history', 'restart'].includes(what ?? '')) return game(tr('Pris en charge : rollout status, undo, history, restart.', 'Supported: rollout status, undo, history, restart.'))
     const d = deployment(c, a.pos)
     if (isResult(d)) return d
     const sets = c.setsOf(d.name), cur = c.currentSet(d)
@@ -336,7 +337,7 @@ function remove(c: Cluster, kind: string, name: string): string | Result {
     c.services = c.services.filter(s => s.name !== name)
     return `service "${name}" deleted`
   }
-  return game(`Supprimer « ${kind} » n’est pas prévu ici.`)
+  return game(tr(`Supprimer « ${kind} » n’est pas prévu ici.`, `Deleting "${kind}" is not supported here.`))
 }
 
 function list(c: Cluster, kind: string, a: Args, names: string[]): Result {
