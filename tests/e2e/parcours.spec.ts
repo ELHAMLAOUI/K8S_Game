@@ -32,7 +32,7 @@ test('enchaîner deux niveaux depuis le menu, puis retrouver ses scores après r
   await open(page)
   await page.getByRole('button', { name: 'Jouer : Observer' }).click()
   await finish(page, LEVELS[0]!)
-  await page.getByRole('button', { name: 'Niveau suivant : L’état voulu' }).click()
+  await page.getByRole('button', { name: 'Niveau suivant : L’état voulu' }).first().click()
   await expect(page).toHaveURL(/#etat-voulu$/)
   await finish(page, LEVELS[1]!)
   await page.getByRole('button', { name: 'Niveaux', exact: true }).click()
@@ -109,4 +109,30 @@ test('les tableaux tiennent sur un petit téléphone, et gardent leurs colonnes 
     // Sur grand écran, une cellule ne se coupe jamais. La dernière porte le retour à la ligne : on ne la compte pas.
     else expect(await log.evaluate(e => [...e.querySelectorAll('.tab>span>span:not(:last-child)')].filter(x => new Set([...x.getClientRects()].map(r => Math.round(r.y))).size > 1).map(x => x.textContent)), `${level} : ${c}`).toEqual([])
   }
+})
+
+test('à la fin d’un niveau, la suite se voit sans défiler et ouvre un niveau neuf', async ({ page }) => {
+  await open(page, 'etat-voulu')
+  await finish(page, LEVELS[1]!)
+  await expect(page.getByText('Niveau 2 sur 6 terminé')).toBeInViewport()
+  const next = page.getByRole('button', { name: 'Niveau suivant : Exposer' })
+  await expect(next.first()).toBeInViewport({ ratio: 1 })
+  // Au clavier, c'est le premier élément après le titre.
+  await page.keyboard.press('Tab')
+  await expect(next.first()).toBeFocused()
+  // En bas de page, après le ralenti, la suite est encore proposée.
+  await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight))
+  await expect(next.last()).toBeInViewport({ ratio: 1 })
+  await next.last().click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Exposer' })).toBeInViewport()
+  await expect(page.getByText(/^Étape 1 sur/)).toBeInViewport()
+  await expect(page.getByText('/ 100')).toHaveCount(0)
+})
+
+test('le dernier niveau ramène à la liste', async ({ page }) => {
+  await open(page, 'tempete')
+  await finish(page, LEVELS[5]!)
+  await page.getByRole('button', { name: 'Retour aux niveaux' }).first().click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Astreinte' })).toBeVisible()
+  await expect(page.getByText('100 / 100')).toBeVisible()
 })

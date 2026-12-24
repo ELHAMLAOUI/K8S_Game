@@ -36,9 +36,8 @@ export function RealPage() {
 
   const start = (l: Level) => { if (link) { play(null); void attempt(t(`Préparation de la mission « ${l.title} » sur le cluster…`, `Preparing the mission "${l.title}" on the cluster…`), async () => play(await link.start(l))) } }
   if (link && session) {
-    const next = missions()[missions().findIndex(l => l.id === session.level.id) + 1]
     return <LevelPage key={session.level.id} session={session} real={{
-      error, next, start, leave: () => play(null),
+      error, start, leave: () => play(null),
       submit: line => link.submit(session, line, f => { if (useGame.getState().session === session) act(f) }).catch((e: Error) => setError(e.message)),
     }} />
   }

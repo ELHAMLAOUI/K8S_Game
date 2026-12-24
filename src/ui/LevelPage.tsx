@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { t } from '../i18n'
-import { levels, type Level } from '../game/level'
+import { levels, missions, type Level } from '../game/level'
 import type { Session } from '../game/session'
 import { TICK_MS, useGame } from '../game/store'
 import { Replay } from './Replay'
@@ -9,7 +9,7 @@ import { insertPod, Terminal } from './Terminal'
 import { useTitleFocus } from './titre'
 
 /** Partie jouée sur un vrai cluster : c'est le pont qui exécute, prépare et fait avancer. */
-export interface Real { error: string; next?: Level; start(l: Level): void; leave(): void; submit(line: string): Promise<void> }
+export interface Real { error: string; start(l: Level): void; leave(): void; submit(line: string): Promise<void> }
 
 export function LevelPage({ session, real }: { session: Session; real?: Real }) {
   const act = useGame(g => g.act), openSim = useGame(g => g.open), toMenu = useGame(g => g.menu)
@@ -28,6 +28,9 @@ export function LevelPage({ session, real }: { session: Session; real?: Real }) 
   const view = session.cluster.view()
   const { step, level } = session
   const doing = step?.kind === 'do'
+  const all = real ? missions() : levels(), rank = all.findIndex(l => l.id === level.id), next = all[rank + 1]
+  // La suite se propose dès le titre, puis de nouveau sous le ralenti, quand le titre est sorti de l'écran.
+  const onward = next ? <button className="main next" onClick={() => open(next)}>{t('Niveau suivant :', 'Next level:')} {next.title}</button> : <button className="main next" onClick={menu}>{t('Retour aux niveaux', 'Back to levels')}</button>
   const submit = (c: string) => {
     if (!real) return act(s => s.submit(c))
     setBusy(true)
@@ -42,9 +45,9 @@ export function LevelPage({ session, real }: { session: Session; real?: Real }) 
       </header>
       <main className="level">
         <section className="mission" aria-live="polite">
-          <p className="count">{session.won ? t('Niveau terminé', 'Level complete') : t(`Étape ${session.index + 1} sur ${level.steps.length}`, `Step ${session.index + 1} of ${level.steps.length}`)}</p>
+          <p className="count">{session.won ? t(`Niveau ${rank + 1} sur ${all.length} terminé`, `Level ${rank + 1} of ${all.length} complete`) : t(`Étape ${session.index + 1} sur ${level.steps.length}`, `Step ${session.index + 1} of ${level.steps.length}`)}</p>
           <h2 ref={title} tabIndex={-1}>{step ? step.title : t('Mission réussie', 'Mission accomplished')}</h2>
-          <p>{step ? step.text : session.finished ? t('Voici ton bilan.', 'Here is your report.') : t('Il reste une question, puis ton bilan.', 'One question left, then your report.')}</p>
+          {session.finished ? onward : <p>{step ? step.text : t('Il reste une question, puis ton bilan.', 'One question left, then your report.')}</p>}
           {!session.finished && <div className="mini" aria-hidden="true">
             {view.deployments.map(d => <span key={d.name}>{d.name} {d.ready}/{d.desired}</span>)}
             {view.pods.map(p => <i key={p.name} className={p.status === 'Terminating' ? 'end' : p.ready ? 'ok' : 'wait'} />)}
@@ -62,17 +65,20 @@ export function LevelPage({ session, real }: { session: Session; real?: Real }) 
               </div>
             </section>
           )}
-          {session.won && <Debrief session={session} open={open} menu={menu} next={real ? real.next : levels()[levels().findIndex(l => l.id === level.id) + 1]} />}
+          {session.won && <Debrief session={session} />}
           {!session.finished && <Terminal log={session.log} chips={level.chips} blocked={step?.kind === 'predict' ? t('Choisis d’abord une prédiction.', 'Pick a prediction first.') : busy ? t('Le cluster répond à ta commande précédente…', 'The cluster is still answering your previous command…') : ''}
             view={view} line={line} setLine={setLine} submit={submit} hint={session.hintsLeft > 0 ? () => act(s => s.hint()) : undefined} />}
         </div>
       </main>
-      {session.finished && session.frames.length > 1 && <Replay key={level.id} frames={session.frames} />}
+      {session.finished && session.frames.length > 1 && <>
+        <Replay key={level.id} frames={session.frames} />
+        <div className="onward">{onward}</div>
+      </>}
     </>
   )
 }
 
-function Debrief({ session, open, menu, next }: { session: Session; open(l: Level): void; menu(): void; next?: Level }) {
+function Debrief({ session }: { session: Session }) {
   const act = useGame(g => g.act)
   const [text, setText] = useState('')
   const [error, setError] = useState('')
@@ -96,7 +102,6 @@ function Debrief({ session, open, menu, next }: { session: Session; open(l: Leve
       <h3>{t('L’explication', 'The explanation')}</h3><p>{level.explain.model}</p>
       <p className="note">{t('Pour aller plus loin :', 'To go further:')} {level.lab}, {t('dans', 'in')} <a href="https://github.com/ELHAMLAOUI/kubernetes-educational-software">kubernetes-educational-software</a>.</p>
       <div className="row">
-        {next ? <button className="main" onClick={() => open(next)}>{t('Niveau suivant :', 'Next level:')} {next.title}</button> : <button className="main" onClick={menu}>{t('Retour aux niveaux', 'Back to levels')}</button>}
         <button onClick={copy}>{t('Copier mon bilan', 'Copy my report')}</button>
       </div>
       <p className="note" aria-live="polite">{copied === 'yes' ? t('Bilan copié.', 'Report copied.') : copied === 'no' ? t('Copie impossible ici. Sélectionne le texte ci-dessous.', 'Copying is not possible here. Select the text below.') : ''}</p>

@@ -94,7 +94,7 @@ describe('questions et bilan', () => {
     const write = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValueOnce().mockRejectedValueOnce(new Error('refus'))
     await user.click(screen.getByRole('button', { name: 'Copier mon bilan' })); expect(write.mock.calls[0]![0]).toContain('état voulu'); expect(screen.getByText('Bilan copié.')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Copier mon bilan' })); expect(screen.getByText(/Copie impossible/)).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'Niveau suivant : Exposer' })); expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Exposer')
+    await user.click(screen.getAllByRole('button', { name: 'Niveau suivant : Exposer' })[0]!); expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Exposer')
   })
   it('le ralenti se lit seul puis s’arrête, et suit le curseur', () => {
     vi.useFakeTimers()

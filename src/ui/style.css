@@ -16,7 +16,7 @@ button:hover{border-color:var(--act)}button:disabled{text-decoration:line-throug
 header{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px max(16px,2vw)}
 header h1{font-size:clamp(16px,5.4vw,28px);text-align:center}header button{padding-inline:10px;font-size:clamp(14px,4.2vw,16px)}
 .level{display:grid;grid-template-columns:minmax(0,1fr)}
-.mission{padding:0 max(16px,2vw) 14px;max-width:70ch}.mission h2{font-size:28px;margin-bottom:4px}h2[tabindex]:focus{outline:none}.count{font-size:15px;font-weight:600}
+.mission{padding:0 max(16px,2vw) 14px;max-width:70ch}.mission h2{font-size:28px;margin-bottom:4px}h2[tabindex]:focus{outline:none}.next{margin-top:8px;font-size:18px;padding:10px 20px}.onward{background:var(--sea);padding:16px max(16px,2vw) 28px}.onward .next{margin:0;background:var(--card);color:var(--ink);border-color:var(--card)}.count{font-size:15px;font-weight:600}
 .scene{background:linear-gradient(var(--sky) 0 calc(100% - 50px),var(--sea) calc(100% - 50px))}
 .top{display:grid;gap:8px;padding:0 16px 18px}
 .chain{display:grid;grid-template-columns:1fr 14px 1fr 14px 1fr;align-items:center;text-align:center}
@@ -66,7 +66,7 @@ textarea{width:100%;min-height:96px;padding:10px;border:1.5px solid var(--line);
 @media(max-width:899.98px) and (min-height:560px){
  html{scroll-padding-top:220px}.level{display:block}.mission{position:sticky;top:0;z-index:3;max-width:none;padding-block:10px;background:var(--sky);border-bottom:1px solid var(--line)}.level .top{padding-top:12px}
  .mission h2{font-size:24px;margin-bottom:2px}.mission>p{font-size:15px;line-height:1.35}.clock{margin-bottom:4px}.apps{gap:5px;margin-top:8px}.apps li{padding:2px 6px;font-size:14px}
- .mini{margin-top:6px;gap:3px 4px;font-size:14px}.mini i{width:13px;height:13px}
+ .onward{display:none}.mini{margin-top:6px;gap:3px 4px;font-size:14px}.mini i{width:13px;height:13px}
 }
 @media(min-width:900px){
  .level{grid-template:"world mission" auto "world panel" 1fr/1.15fr 1fr;min-height:calc(100vh - 68px);background:var(--sea)}
