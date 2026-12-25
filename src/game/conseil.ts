@@ -27,6 +27,13 @@ export function advise(cmd: string, r: Result, view: Pick<View, 'pods' | 'deploy
     return ''
   }
 
+  if (verb === 'scale') {
+    const app = words.map(w => w.split('/').at(-1)!).find(isApp), count = /--replicas[= ](\d+)( |$)/.exec(rest.join(' '))?.[1]
+    const target = `scale deployment/${app ?? (view.deployments.length === 1 ? view.deployments[0]!.name : t('NOM', 'NAME'))}`
+    if (!count) return `${t('Il manque le nombre de pods voulu, après deux tirets.', 'The desired number of pods is missing, after two dashes.')} ${try_(`${target} --replicas=${t('NOMBRE', 'NUMBER')}`)}`
+    return !first || !kindOf(first.split('/')[0]!) ? `${t('Il manque le type d’objet avant le nom.', 'The type of object is missing before the name.')} ${try_(`${target} --replicas=${count}`)}` : ''
+  }
+
   if (!NEEDS_KIND.includes(verb)) return ''
   if (!first) return `${t('Il manque le type d’objet.', 'The type of object is missing.')} ${try_(`${verb} ${verb === 'get' ? 'pods' : t('pod NOM', 'pod NAME')}`)}`
   const kind = kindOf(first.split('/')[0]!)

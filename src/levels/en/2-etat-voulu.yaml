@@ -28,9 +28,9 @@ steps:
     says: The chain is complete. The Deployment sets the desired number, and the ReplicaSet enforces it.
     hints: ['"describe" also works for a ReplicaSet, "rs" for short.', kubectl describe rs boutique]
   - title: Switch to 2 pods for good
-    text: Deleting is not enough. Change the desired state.
+    text: Deleting a pod is not enough. Change the desired state of the Deployment with "kubectl scale" and its --replicas option.
     says: You changed the desired state in the Deployment. The ReplicaSet removed the extra pod.
-    hints: [the desired number is declared in the Deployment. That is what you need to change., 'kubectl scale deployment/boutique --replicas=...']
+    hints: [the desired number is declared in the Deployment. That is what you need to change., 'kubectl scale deployment/boutique --replicas=2']
 explain:
   question: Why did the pod come back?
   model: The Deployment declares a desired state of 3 pods. The ReplicaSet constantly compares that number with reality. Deleting a pod changes reality, not the desired state, so the ReplicaSet creates another one. "scale" changes the desired state.

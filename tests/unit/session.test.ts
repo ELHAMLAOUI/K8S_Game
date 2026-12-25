@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { LEVELS, type Cond } from '../../src/game/level'
-import { Session } from '../../src/game/session'
+import { clean, Session } from '../../src/game/session'
 import { fill, solve, solveStep } from '../solve'
 
 const level = (id: string) => LEVELS.find(l => l.id === id)!
@@ -116,4 +116,16 @@ describe('journal', () => {
     const s = new Session(level('mettre-a-jour')); s.submit(fill(s, 'kubectl set image deployment/boutique boutique=boutique:2.0')); for (let i = 0; i < 4; i++) s.tick()
     const t = Session.restore(s.level, s.journal()); solve(t); expect(t.score).toBe(100)
   })
+})
+
+describe('commande tapée sur un téléphone', () => {
+  it.each([
+    ['Kubectl scale deployment/boutique —replicas=2', 'kubectl scale deployment/boutique --replicas=2'],
+    ['K get pods –show-labels', 'k get pods --show-labels'],
+    ['kubectl get pods —l app=boutique', 'kubectl get pods -l app=boutique'],
+    ['kubectl get pods -l “app=boutique”', 'kubectl get pods -l "app=boutique"'],
+    ['kubectl get pods -l ‘app=boutique’', "kubectl get pods -l 'app=boutique'"],
+    ['  kubectl  get pods -o wide ', 'kubectl get pods -o wide'],
+    ['Kubernetes', 'Kubernetes'],
+  ])('%s', (typed, cmd) => expect(clean(typed)).toBe(cmd))
 })

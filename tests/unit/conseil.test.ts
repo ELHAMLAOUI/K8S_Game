@@ -22,17 +22,22 @@ describe('conseil après une erreur', () => {
     ['k po -o wide', /kubectl get po -o wide$/],
     ['kubectl get pod panier', /Un pod a un nom plus long, comme « panier-\S+ »/],
     ['kubectl delete pod/panier', /Un pod a un nom plus long/],
+    ['kubectl scale deploy panier', /nombre de pods voulu.*kubectl scale deployment\/panier --replicas=NOMBRE$/],
+    ['kubectl scale deployment/panier -replicas=2', /deux tirets/],
+    ['kubectl scale deployment/panier --replicas=…', /--replicas=NOMBRE$/],
+    ['kubectl scale panier --replicas=2', /type d’objet avant le nom.*kubectl scale deployment\/panier --replicas=2$/],
+    ['kubectl scale --replicas 2', /kubectl scale deployment\/NOM --replicas=2$/],
     ['kubectl get ns', /« ns » n’est pas un type d’objet du jeu/],
   ])('%s', (cmd, tip) => { const e = say(cmd); expect(e.ok).toBe(false); expect(e.tip).toMatch(tip) })
 
   it('les commandes conseillées fonctionnent', () => {
-    for (const cmd of ['kubectl describe panier', 'kubectl get panier', 'kubectl logs panier', 'kubectl pods', 'kubectl get']) {
+    for (const cmd of ['kubectl describe panier', 'kubectl get panier', 'kubectl logs panier', 'kubectl pods', 'kubectl get', 'kubectl scale panier --replicas=2']) {
       const s = observer(), better = say(cmd, s).tip!.split('Essaie : ')[1]!
       expect(say(better, s), better).toMatchObject({ ok: true, tip: '' })
     }
   })
   it('« delete » ne propose jamais de supprimer un Deployment', () => expect(say('kubectl delete panier').tip).toBe('Il manque le type d’objet avant le nom.'))
-  it.each(['kubectl get pods', 'kubectl describe pod inconnu', 'kubectl logs inconnu', 'kubectl truc', 'pods', 'kubectl', 'kubectl scale deploy panier'])('se tait : %s', cmd => expect(say(cmd).tip).toBe(''))
+  it.each(['kubectl get pods', 'kubectl describe pod inconnu', 'kubectl logs inconnu', 'kubectl truc', 'pods', 'kubectl', 'kubectl scale deploy inconnu --replicas=2'])('se tait : %s', cmd => expect(say(cmd).tip).toBe(''))
   it('laisse la sortie de kubectl inchangée', () => expect(say('kubectl describe panier').out).toBe('error: the server doesn\'t have a resource type "panier"'))
   it('fonctionne pendant la garde de nuit, et en anglais', () => {
     setLang('en')

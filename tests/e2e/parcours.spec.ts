@@ -19,6 +19,17 @@ test.describe('en anglais', () => {
   })
 })
 
+test('l’état voulu se termine avec une commande retouchée par le clavier du téléphone', async ({ page }) => {
+  const level = LEVELS.find(l => l.id === 'etat-voulu')!, last = level.steps.length - 1
+  await open(page, level.id)
+  for (let i = 0; i < last; i++) await playStep(page, level, i)
+  await expect(page.getByText('avec « kubectl scale »')).toBeVisible()
+  await type(page, 'kubectl scale deployment/boutique')
+  await expect(page.getByText(/Il manque le nombre de pods voulu/)).toBeVisible()
+  await type(page, 'Kubectl scale deployment/boutique —replicas=2')
+  await expect(page.getByRole('heading', { name: 'Mission réussie' })).toBeVisible()
+})
+
 test('changer de langue au menu, puis la retrouver après rechargement', async ({ page }) => {
   await open(page)
   await page.getByRole('button', { name: 'English' }).click()

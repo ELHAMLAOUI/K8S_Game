@@ -13,7 +13,11 @@ export interface LogEntry { id: number; cmd: string; out: string; ok: boolean; t
 
 export const SCORE = { solve: 60, diagnose: 40, hint: 10 }
 
+/** Range les espaces et annule les retouches d'un clavier de téléphone : majuscule au début, « -- » changé en tiret long, guillemets courbes. */
 export const clean = (line: string) => line.trim().replace(/\s+/g, ' ')
+  .replace(/^k(ubectl)?(?= |$)/i, w => w.toLowerCase())
+  .replace(/ [—–](\w+)/g, (_, w: string) => ` ${w.length > 1 ? '--' : '-'}${w}`)
+  .replace(/[“”]/g, '"').replace(/[‘’]/g, "'")
 
 /** Règles du jeu, sans aucune dépendance à l'écran. */
 export class Session {

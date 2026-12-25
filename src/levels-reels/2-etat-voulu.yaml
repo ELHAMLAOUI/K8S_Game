@@ -51,10 +51,10 @@ steps:
     wrong: Non. Cherche l’objet que rien d’autre ne contrôle.
   - kind: do
     title: Passe durablement à 2 pods
-    text: Change l’état voulu.
+    text: Supprimer un pod ne suffit pas. Change l’état voulu du Deployment avec « kubectl scale » et son option --replicas.
     done: { settled: boutique, replicas: { boutique: 2 } }
     says: Tu as changé l’état voulu dans le Deployment. Le ReplicaSet a retiré le pod en trop.
-    hints: ['le nombre voulu est déclaré dans le Deployment. C’est lui qu’il faut modifier.', 'kubectl scale deployment/boutique --replicas=…']
+    hints: ['le nombre voulu est déclaré dans le Deployment. C’est lui qu’il faut modifier.', 'kubectl scale deployment/boutique --replicas=2']
     solution: [kubectl scale deployment/boutique --replicas=2]
 explain:
   question: Pourquoi le pod était-il revenu ?
