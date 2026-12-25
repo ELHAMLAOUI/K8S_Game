@@ -30,6 +30,8 @@ for (const width of [320, 360, 768, 1024]) test(`aucun débordement à ${width} 
   for (const h of ['', ...LEVELS.map(l => l.id), 'nuit', 'libre', 'reel', 'visite']) {
     await open(page, h); await page.reload()
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+    // Sans WebGL, les boutons de zoom laissent place au message de secours : on mesure une fois la scène décidée.
+    if (h === 'visite') await expect(page.locator('.port canvas[data-ready], .port .off')).toBeVisible({ timeout: 30_000 })
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), h).toBeLessThanOrEqual(0)
     const small = await page.locator('button:visible').evaluateAll(b => b.filter(e => e.getBoundingClientRect().height < 43.5).map(e => e.textContent))
     expect(small, `cibles trop petites, ${h}`).toEqual([])

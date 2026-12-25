@@ -15,7 +15,7 @@ test('visite 3D : la bibliothèque ne se charge qu’en ouvrant la visite', asyn
   const seen: string[] = []
   page.on('request', r => { if (r.url().includes('port3d')) seen.push(r.url()) })
   const errors = await open(page)
-  await page.waitForLoadState('networkidle')
+  await page.waitForTimeout(1500) // « networkidle » n'arrive pas toujours sous Firefox avec un service worker
   expect(seen).toEqual([])
   await page.getByRole('button', { name: /^Visite 3D du port/ }).click()
   await expect(page).toHaveURL(/#visite$/)
