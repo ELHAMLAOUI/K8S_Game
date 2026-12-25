@@ -6,8 +6,11 @@ import '@fontsource/jetbrains-mono/latin-400.css'
 import { createRoot } from 'react-dom/client'
 import type { Journal } from './game/session'
 import { useGame } from './game/store'
+import { followUpdates } from './maj'
 import { App } from './ui/App'
 import './ui/style.css'
+
+followUpdates()
 
 // Un site hôte peut conserver la partie quand il recharge la page : il fournit alors window.astreinteHote.
 interface Hot { snapshot?(f: () => unknown): void; ready?(f: (d: unknown) => void): void; data?: unknown }

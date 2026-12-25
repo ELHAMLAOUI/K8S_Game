@@ -32,3 +32,9 @@ test('chargement léger : moins de 350 ko transférés, affichage en moins de 2 
   console.log(`premier affichage : ${Math.round(m.first)} ms, transfert : ${Math.round(m.kb)} ko`)
   expect(m.first).toBeLessThan(2000); expect(m.kb).toBeLessThan(350)
 })
+test('une nouvelle version n’attend pas la fermeture des onglets', async ({ request }) => {
+  const sw = await (await request.get('/sw.js')).text()
+  // Le premier appel, dans un écouteur de message, ne se déclenche jamais seul.
+  expect(sw.match(/self\.skipWaiting\(\)/g)!.length).toBeGreaterThan(sw.includes('SKIP_WAITING') ? 1 : 0)
+  expect(sw).toContain('clientsClaim()')
+})

@@ -15,6 +15,7 @@ export default defineConfig(({ mode }) => ({
       includeAssets: ['icon.svg'],
       // La bibliothèque 3D ne se télécharge qu'à la première visite du port ; elle reste ensuite disponible hors ligne.
       workbox: {
+        skipWaiting: true, clientsClaim: true, // sans cela, une nouvelle version attend la fermeture de tous les onglets (voir src/maj.ts)
         globPatterns: ['**/*.{js,css,html,svg,woff2}'], globIgnores: ['**/port3d-*.js'],
         runtimeCaching: [{ urlPattern: /\/port3d-[^/]+\.js$/, handler: 'CacheFirst', options: { cacheName: 'port3d', expiration: { maxEntries: 2 } } }],
       },
