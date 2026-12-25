@@ -19,6 +19,11 @@ export function split(out: string): Part[] {
   return parts
 }
 
+/** Phrase du jeu. Une option comme « --replicas=2 » ne se coupe jamais après ses deux tirets. */
+export function Phrase({ text }: { text: string }) {
+  return <>{text.split(/(--[a-z][\w-]*(?:=[^\s»",]+)?)/).map((p, i) => i % 2 ? <span key={i} className="flag">{p}</span> : p)}</>
+}
+
 /** Sortie d'une commande. Sur grand écran, c'est le texte brut ; sur écran étroit, les colonnes s'ajustent à la largeur (voir .tab). */
 export function Output({ text }: { text: string }) {
   return <>{split(text).map((p, i) => typeof p === 'string' ? <Fragment key={i}>{p}</Fragment> : (

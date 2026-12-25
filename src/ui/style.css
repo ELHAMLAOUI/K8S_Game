@@ -1,6 +1,8 @@
 :root{color-scheme:light dark;--sky:light-dark(#ffd45e,#4a2858);--sea:light-dark(#0b4f6c,#062b3d);--ink:light-dark(#10242e,#f4eef6);--card:light-dark(#fff,#1d2830);--soft:light-dark(#4b5c65,#b4c0c7);--line:light-dark(#7d8d96,#7b8c97);--act:light-dark(#0b4f6c,#8fd3ea);--on:light-dark(#fff,#062b3d);--err:light-dark(#a8201a,#ffb4ab);--mono:"JetBrains Mono",ui-monospace,monospace;--cond:"Barlow Condensed","Arial Narrow",sans-serif}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
+/* Barlow fond « -- » en un seul trait : on lirait -replicas au lieu de --replicas. « !important » car le raccourci « font » rétablit les ligatures. */
+*,::placeholder{font-variant-ligatures:none!important}
+*{box-sizing:border-box;min-width:0}.flag{white-space:nowrap}
 body{margin:0;background:var(--sky);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3{font-family:var(--cond);font-weight:700;line-height:1.05;margin:0;text-wrap:balance}
 p{margin:0}button,input,textarea{font:inherit;color:inherit}a{color:var(--act)}

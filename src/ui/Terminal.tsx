@@ -3,7 +3,7 @@ import type { View } from '../engine/types'
 import { t } from '../i18n'
 import { complete } from '../game/completer'
 import type { LogEntry } from '../game/session'
-import { Output } from './Sortie'
+import { Output, Phrase } from './Sortie'
 
 /** Remplace {pod} et {node} par l'objet le plus utile à inspecter : d'abord un objet en panne. */
 export function fillChip(chip: string, view: View) {
@@ -73,7 +73,7 @@ export function Terminal({ log, chips, blocked, view, line, setLine, submit, hin
     <section className="card term" aria-label="Terminal">
       <div className="out" ref={out} tabIndex={0} role="log" aria-label={t('Sortie des commandes', 'Command output')} aria-live="off">
         {log.length === 0 && <p className="note">{t('Tape une commande, ou touche une des suggestions ci-dessous.', 'Type a command, or tap one of the suggestions below.')}<span className="key"> {t('Au clavier, « / » ramène ici et Tab complète un mot commencé.', 'On a keyboard, "/" brings you back here and Tab completes a word.')}</span></p>}
-        {log.map(l => <div key={l.id}><div className="cmd">$ {l.cmd}</div><pre className={l.ok ? '' : 'ko'}><Output text={l.out} /></pre>{l.tip && <p className="tip">{l.tip}</p>}</div>)}
+        {log.map(l => <div key={l.id}><div className="cmd">$ {l.cmd}</div><pre className={l.ok ? '' : 'ko'}><Output text={l.out} /></pre>{l.tip && <p className="tip"><Phrase text={l.tip} /></p>}</div>)}
       </div>
       <form onSubmit={go}>
         <input id="cmd" ref={input} aria-keyshortcuts="/" aria-label={t('Commande kubectl', 'kubectl command')} aria-describedby="cmd-error" autoComplete="off" autoCapitalize="off" autoCorrect="off" spellCheck={false} placeholder="kubectl …"

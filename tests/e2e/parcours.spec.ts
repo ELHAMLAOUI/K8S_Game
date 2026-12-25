@@ -26,6 +26,12 @@ test('l’état voulu se termine avec une commande retouchée par le clavier du 
   await expect(page.getByText('avec « kubectl scale »')).toBeVisible()
   await type(page, 'kubectl scale deployment/boutique')
   await expect(page.getByText(/Il manque le nombre de pods voulu/)).toBeVisible()
+  // Les deux tirets restent distincts et collés au nom de l'option, dans la consigne, l'indice et le conseil.
+  for (let i = 0; i < 2; i++) await page.getByRole('button', { name: /^Indice/ }).click()
+  await page.setViewportSize({ width: 320, height: 700 })
+  await expect(page.locator('.flag')).toHaveText(['--replicas', '--replicas=2', '--replicas=NOMBRE'])
+  expect(await page.locator('.flag').evaluateAll(l => l.map(e => [getComputedStyle(e).fontVariantLigatures, e.getClientRects().length]))).toEqual([['none', 1], ['none', 1], ['none', 1]])
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
   await type(page, 'Kubectl scale deployment/boutique —replicas=2')
   await expect(page.getByRole('heading', { name: 'Mission réussie' })).toBeVisible()
 })

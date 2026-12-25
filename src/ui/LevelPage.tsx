@@ -5,6 +5,7 @@ import type { Session } from '../game/session'
 import { TICK_MS, useGame } from '../game/store'
 import { Replay } from './Replay'
 import { Scene } from './Scene'
+import { Phrase } from './Sortie'
 import { insertPod, Terminal } from './Terminal'
 import { useTitleFocus } from './titre'
 
@@ -47,7 +48,7 @@ export function LevelPage({ session, real }: { session: Session; real?: Real }) 
         <section className="mission" aria-live="polite">
           <p className="count">{session.won ? t(`Niveau ${rank + 1} sur ${all.length} terminé`, `Level ${rank + 1} of ${all.length} complete`) : t(`Étape ${session.index + 1} sur ${level.steps.length}`, `Step ${session.index + 1} of ${level.steps.length}`)}</p>
           <h2 ref={title} tabIndex={-1}>{step ? step.title : t('Mission réussie', 'Mission accomplished')}</h2>
-          {session.finished ? onward : <p>{step ? step.text : t('Il reste une question, puis ton bilan.', 'One question left, then your report.')}</p>}
+          {session.finished ? onward : <p>{step ? <Phrase text={step.text} /> : t('Il reste une question, puis ton bilan.', 'One question left, then your report.')}</p>}
           {!session.finished && <div className="mini" aria-hidden="true">
             {view.deployments.map(d => <span key={d.name}>{d.name} {d.ready}/{d.desired}</span>)}
             {view.pods.map(p => <i key={p.name} className={p.status === 'Terminating' ? 'end' : p.ready ? 'ok' : 'wait'} />)}
@@ -56,7 +57,7 @@ export function LevelPage({ session, real }: { session: Session; real?: Real }) 
         <section className="world" aria-label={t('État du cluster', 'Cluster state')}><Scene view={view} known={session.known} onPod={n => setLine(insertPod(line, n, view.pods.map(p => p.name)))} /></section>
         <div className="panel">
           {real?.error && <p className="card err" role="alert">{real.error}</p>}
-          <p className="card msg" aria-live="polite" aria-atomic="true">{session.message}</p>
+          <p className="card msg" aria-live="polite" aria-atomic="true"><Phrase text={session.message} /></p>
           {step && !doing && (
             <section className="card" aria-label="Question">
               {step.kind === 'ask' && <p className="note">{t('Chaque erreur coûte des points de diagnostic.', 'Each mistake costs diagnosis points.')}</p>}
